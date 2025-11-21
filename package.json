@@ -1,0 +1,7 @@
+{
+  "name": "evolutionglute-mp",
+  "version": "1.0.0",
+  "dependencies": {
+    "mercadopago": "^2.6.0"
+  }
+}

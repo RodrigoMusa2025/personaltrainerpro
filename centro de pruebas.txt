@@ -1,0 +1,2302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal Trainer Pro - Creador de Rutinas</title>
+    
+    <meta name="theme-color" content="#FF4500">
+    <link rel="apple-touch-icon" href="https://placehold.co/192x192/FF4500/FFFFFF?text=PTP">
+    <link rel="manifest" id="manifest">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <script src="https://player.vimeo.com/api/player.js"></script>
+    <style>
+        /* FUENTE Y ESTILOS GENERALES */
+        @import url('https://fonts.googleapis.com/css2?family=Anton&family=Roboto:wght@400;700&display=swap');
+
+        /* PALETA DE COLORES - TEMA VOLCÁNICO */
+        :root {
+            --color-primary: #FF4500;      /* Orangered - Color principal volcánico */
+            --color-primary-dark: #E03E00; /* Naranja rojizo más oscuro */
+            --color-secondary: #D32F2F;    /* Rojo fuerte para alertas/eliminaciones */
+            --color-accent: #f0f0f0;       /* Blanco roto para acentos sutiles */
+            --color-dark: #121212;         /* Negro ligeramente más suave */
+            --color-light: #ffffff;
+            --color-panel: rgba(20, 20, 20, 0.85); /* Panel carbón semi-transparente */
+            --color-card: #2b2b2b;         /* Gris oscuro para tarjetas */
+            --color-card-darker: #1c1c1c;  /* Gris más oscuro */
+            --color-text: #ecf0f1;
+            --color-border: #444444;       /* Borde gris medio */
+            --color-success: #00C853;      /* Verde éxito más brillante */
+            --glow-primary: rgba(255, 69, 0, 0.7);
+            --glow-accent: rgba(240, 240, 240, 0.5);
+        }
+
+        html, body {
+            overflow-x: hidden;
+        }
+
+        body {
+            background-color: var(--color-dark);
+            background-image:  
+                linear-gradient(rgba(255, 69, 0, 0.07) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 69, 0, 0.07) 1px, transparent 1px),
+                radial-gradient(circle at 20% 30%, rgba(255, 69, 0, 0.12), transparent 40%),
+                radial-gradient(circle at 80% 70%, rgba(255, 69, 0, 0.1), transparent 35%);
+            background-size: 40px 40px, 40px 40px, 100% 100%, 100% 100%;
+            margin: 0;
+            font-family: 'Roboto', sans-serif;
+            color: var(--color-text);
+        }
+
+        .trainer-hub-container {
+            background-color: var(--color-panel);
+            padding: 2rem;
+            border-radius: 20px;
+            max-width: 900px;
+            margin: 2rem auto;
+            text-align: center;
+            border: 1px solid var(--color-border);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), inset 0 0 10px rgba(0,0,0,0.5);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            position: relative;
+            z-index: 1;
+        }
+
+        .trainer-hub-section { display: none; }
+        .trainer-hub-section.active { display: block; animation: fadeIn 0.5s ease-out; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        h1, h2, h3, .hub-btn {  
+            font-family: 'Anton', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            text-shadow: 0px 2px 8px rgba(0,0,0,0.7);
+        }
+        h1 { font-size: 3em; font-weight: 400; color: var(--color-light); }
+        h1 strong { color: var(--color-primary); text-shadow: 0 0 15px var(--glow-primary); }
+        h2 { font-size: 2.5em; margin-bottom: 2rem; color: var(--color-primary); }
+        h3 { font-size: 1.8em; color: var(--color-light); margin-top: 1rem; margin-bottom: 1rem; }
+        p { font-size: 1.1em; line-height: 1.7; max-width: 600px; margin: 0 auto 1.5rem auto; color: rgba(236, 240, 241, 0.85); }
+        
+        .hub-btn {
+            background: linear-gradient(145deg, var(--color-card-darker), #333);
+            color: var(--color-primary);  
+            border: 2px solid var(--color-border);
+            padding: 15px 35px; font-size: 18px;
+            border-radius: 12px; cursor: pointer; transition: all 0.2s ease-out;
+            margin: 10px;
+            text-shadow: 0 0 8px var(--glow-primary);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+            will-change: transform;
+        }
+        .hub-btn:hover {
+            transform: translateY(-4px);
+            border-color: var(--color-primary);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.5), 0 0 15px var(--glow-primary);
+        }
+        .hub-btn:active {
+            transform: translateY(-1px) scale(0.98);
+        }
+        .hub-btn:disabled {
+            background: var(--color-border); box-shadow: none; cursor: not-allowed;
+            transform: none; filter: brightness(0.8); color: #888; text-shadow: none;
+        }
+        .hub-btn-secondary {
+            background: transparent;
+            border-color: var(--color-border);
+            color: var(--color-text);
+            text-shadow: none;
+        }
+        .hub-btn-secondary:hover {
+            color: var(--color-primary);
+            border-color: var(--color-primary);
+            background: var(--color-card-darker);
+        }
+        
+        .auth-form .form-grid {
+            display: grid; grid-template-columns: 1fr; gap: 25px;
+        }
+        .auth-form .form-group { display: flex; flex-direction: column; text-align: left; }
+        .auth-form .form-group label {
+            font-size: 1.1em; font-weight: 700; margin-bottom: 12px;
+            color: var(--color-primary);
+            font-family: 'Anton', sans-serif;
+            letter-spacing: 1px;
+        }
+        .auth-form .form-group input, .form-group textarea, .auth-form .form-group select {
+            background-color: var(--color-card-darker);
+            color: var(--color-text);
+            border: 2px solid var(--color-border);
+            border-radius: 8px; padding: 12px; font-size: 1em;
+            width: 100%; box-sizing: border-box;
+            transition: border-color 0.3s, box-shadow 0.3s;
+            font-family: 'Roboto', sans-serif;
+        }
+         .form-group textarea {
+            min-height: 100px;
+            resize: vertical;
+         }
+
+        .auth-form .form-group input:focus, .form-group textarea:focus, .auth-form .form-group select:focus {
+            outline: none;
+            border-color: var(--color-primary);
+            box-shadow: 0 0 10px var(--glow-primary);
+        }
+        
+        .form-buttons { display: flex; gap: 15px; margin-top: 30px; flex-wrap: wrap; justify-content: center;}
+        
+        .exercise-container {  
+            background-color: var(--color-card-darker);  
+            padding: 1.5rem;  
+            border-radius: 12px;  
+            margin-bottom: 1rem;  
+            border: 1px solid var(--color-border);  
+            border-left: 4px solid var(--color-primary);
+            box-shadow: 0 0 15px rgba(255, 69, 0, 0.2);  
+        }
+
+        .instructions-container {
+            background-color: var(--color-card);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: left;
+            border-left: 4px solid var(--color-success);
+        }
+        .instructions-container h3 {
+            color: var(--color-success);
+            margin-top: 0;
+            margin-bottom: 10px;
+            font-size: 1.5em;
+        }
+        .instructions-container p {
+            white-space: pre-wrap; /* This will respect new lines from the textarea */
+            color: var(--color-text);
+            max-width: 100%;
+            margin-bottom: 0;
+        }
+
+        .exercise-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+        .exercise-header h3 { margin: 0; color: var(--color-primary); text-shadow: 0 0 5px var(--glow-primary); font-family: 'Anton', sans-serif; letter-spacing: 1px; }
+        .exercise-gif-placeholder {  
+            border-radius: 12px;  
+            overflow: hidden;  
+            background-color: #0a0a0a;
+            position: relative;
+            height: 0;
+            padding-top: 56.25%; /* 16:9 Aspect Ratio */
+            margin: auto;  
+            margin-bottom: 0.5rem !important;
+            cursor: pointer;
+        }
+        .exercise-gif-placeholder iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 12px;
+            border:0;
+        }
+        .video-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; align-items: center; justify-content: center;
+            background-color: rgba(0, 0, 0, 0.7); transition: opacity 0.3s ease; opacity: 1;
+        }
+        .video-overlay:hover { opacity: 0.8; }
+        .video-overlay .fa-play {
+            font-size: 4em; color: var(--color-primary); text-shadow: 0 0 15px var(--glow-primary);
+        }
+        .video-error-message {
+            color: var(--color-secondary); font-size: 1em; padding: 20px;
+            display: flex; align-items: center; justify-content: center; gap: 10px; text-align: center;
+        }
+        .video-error-message i { font-size: 1.5em; }
+
+        .technique-toggle-btn { background: none; border: 1px solid var(--color-border); color: var(--color-accent); padding: 5px 15px; font-size: 0.9em; border-radius: 8px; cursor: pointer; margin: 0.5rem auto !important; display: block; }
+        .technique-toggle-btn:hover { border-color: var(--color-primary); color: var(--color-primary); }
+        .technique-toggle-btn .fa-chevron-down { transition: transform 0.3s ease; }
+        .technique-toggle-btn.open .fa-chevron-down { transform: rotate(180deg); }
+        .exercise-details { text-align: left; max-width: 500px; margin: 10px auto 0 auto; max-height: 0; overflow: hidden; transition: max-height 0.5s ease-out, padding 0.5s ease-out; padding: 0 15px; }
+        .exercise-details.visible { max-height: 500px; padding: 15px; background-color: rgba(0,0,0,0.2); border-left: 3px solid var(--color-primary); border-radius: 0 5px 5px 0; }
+        
+        .sets-tracker-pro { margin-top: 1rem; max-width: 500px; margin-left: auto; margin-right: auto; display: flex; flex-direction: column; gap: 0.5rem; }
+        .set-item { display: flex; align-items: center; background: var(--color-card); padding: 0.75rem 1rem; border-radius: 12px; transition: all 0.2s ease; border-left: 5px solid var(--color-border); cursor: pointer; }
+        .set-item:hover { transform: translateX(5px); border-left-color: var(--color-primary); }
+        .set-item.completed { border-left-color: var(--color-success); background: linear-gradient(to right, #003d1c, #004d23); cursor: default; }
+        .set-number { font-size: 1.1em; font-weight: 700; margin-right: 10px; color: var(--color-accent); }
+        .set-target { flex-grow: 1; text-align: left; font-size: 1em; pointer-events: none; }
+        .set-check-icon { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--color-light); transition: all 0.3s ease; display: flex; justify-content: center; align-items: center; }
+        .set-item.completed .set-check-icon { background-color: var(--color-success); border-color: var(--color-success); transform: scale(1.1); }
+        .set-check-icon .fa-solid { font-size: 14px; color: var(--color-dark); opacity: 0; transition: opacity 0.3; }
+        .set-item.completed .set-check-icon .fa-solid { opacity: 1; }
+        
+        .timers-container {  
+            display: flex;  justify-content: center;  align-items: center;  
+            gap: 20px;  margin: 15px 0;  font-size: 1.4em;  font-weight: bold;  
+        }
+        #timer-wrapper { text-align: center; }
+        #timer-wrapper span { font-size: 0.6em; font-family: 'Roboto', sans-serif; letter-spacing: 1px; text-transform: uppercase; opacity: 0.8; color: var(--color-accent); display: block; }
+        .timer-display { font-family: 'Roboto', sans-serif; background-color: var(--color-card-darker); padding: 8px 15px; border-radius: 8px; min-width: 100px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.4); }
+        
+        .workout-controls {
+            display: flex; flex-direction: column; gap: 15px; margin-top: 20px;
+            max-width: 500px; margin-left: auto; margin-right: auto; align-items: center;
+        }
+
+        @media (min-width: 600px) {
+            .workout-controls { flex-direction: row; justify-content: center; }
+        }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: none; justify-content: center; align-items: center; z-index: 2000; backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); background-color: rgba(0,0,0,0.7); animation: fadeInModal 0.3s; }
+        .modal-overlay.active { display: flex; }
+        .modal-content { background: var(--color-dark); border: 1px solid var(--color-primary); border-radius: 15px; text-align: center; width: 90%; max-width: 500px; box-shadow: 0 5px 20px rgba(0,0,0,0.5), 0 0 20px var(--glow-primary); padding: 20px; transform: scale(0.95); animation: zoomInModal 0.3s forwards; }
+        #modal-buttons { display: flex; justify-content: center; gap: 15px; margin-top: 20px; }
+        .share-link-container { margin-top: 15px; text-align: left; }
+        .share-link-input { width: 100%; padding: 10px; border-radius: 8px; background-color: var(--color-card); border: 1px solid var(--color-border); color: var(--color-accent); margin-bottom: 10px; box-sizing: border-box; }
+        
+        @keyframes fadeInModal { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes zoomInModal { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        .spinner {
+            border: 4px solid var(--color-border); border-top: 4px solid var(--color-primary);
+            border-radius: 50%; width: 40px; height: 40px;
+            animation: spin 1s linear infinite; margin: 20px auto 0 auto;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .auth-switch { margin-top: 20px; }
+        .auth-switch button { background: none; border: none; color: var(--color-primary); cursor: pointer; text-decoration: underline; font-family: 'Roboto', sans-serif; }
+
+        /* ESTILOS PARA LA CREACIÓN DE RUTINAS */
+        .exercise-search-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        @media (min-width: 768px) {
+            .exercise-search-container { grid-template-columns: 1fr 1fr; }
+        }
+        .exercise-search-container input {
+            background-color: var(--color-card-darker); color: var(--color-text);
+            border: 2px solid var(--color-border); border-radius: 8px;
+            padding: 12px; font-size: 1em; width: 100%; box-sizing: border-box;
+        }
+        .exercise-search-container input:focus {
+            outline: none; border-color: var(--color-primary); box-shadow: 0 0 10px var(--glow-primary);
+        }
+
+        .exercise-filters {
+            display: grid; grid-template-columns: 1fr;
+            gap: 15px; margin-bottom: 20px;
+        }
+
+        .exercise-filters select {
+            background-color: var(--color-card-darker); color: var(--color-text);
+            border: 2px solid var(--color-border); border-radius: 8px;
+            padding: 10px; font-size: 0.95em;
+        }
+
+        .exercise-list {
+            max-height: 400px; overflow-y: auto; background-color: var(--color-card-darker);
+            border: 2px solid var(--color-border); border-radius: 12px;
+            padding: 15px; margin-bottom: 20px;
+        }
+
+        .exercise-item {
+            display: flex; align-items: center; justify-content: space-between;
+            background-color: var(--color-card); padding: 12px; margin-bottom: 8px;
+            border-radius: 8px; transition: all 0.3s ease; cursor: pointer;
+        }
+        .exercise-item:hover { background-color: var(--color-border); transform: translateX(5px); }
+        .exercise-item.selected { background-color: var(--color-primary) !important; color: var(--color-dark); }
+        .exercise-item.selected .exercise-name { color: var(--color-dark); font-weight: 700; }
+        .exercise-item.selected .exercise-category { background-color: rgba(0,0,0,0.2); color: var(--color-light); }
+        .exercise-name { font-weight: 600; color: var(--color-text); flex-grow: 1; text-align: left; }
+        .exercise-category {
+            font-size: 0.8em; color: var(--color-accent); margin-left: 10px;
+            background-color: rgba(255,255,255,0.1); padding: 2px 8px; border-radius: 4px;
+            text-transform: capitalize;
+        }
+
+        .selected-exercises {
+            background-color: var(--color-card); border-radius: 12px;
+            padding: 20px; margin-bottom: 20px; min-height: 100px;
+        }
+        .selected-exercise-item {
+            display: flex; align-items: center; justify-content: space-between;
+            background-color: var(--color-card-darker); padding: 12px; margin-bottom: 8px;
+            border-radius: 8px; border-left: 4px solid var(--color-primary);
+        }
+        .selected-exercise-info { flex-grow: 1; text-align: left; }
+        .selected-exercise-name { font-weight: 600; color: var(--color-primary); margin-bottom: 8px; }
+        .selected-exercise-settings { display: flex; gap: 10px; align-items: center; }
+        .selected-exercise-settings input {
+            width: 80px; background-color: var(--color-card); border: 1px solid var(--color-border);
+            border-radius: 4px; padding: 6px; color: var(--color-text); text-align: center;
+        }
+        .remove-exercise-btn {
+            background-color: var(--color-secondary); color: var(--color-light); border: none;
+            border-radius: 50%; width: 30px; height: 30px; cursor: pointer; font-size: 14px;
+            display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+        }
+        .remove-exercise-btn:hover { background-color: #c0392b; transform: scale(1.1); }
+        .saved-routine-card {
+            background-color: var(--color-card); border-radius: 12px; padding: 20px;
+            margin-bottom: 15px; border-left: 4px solid var(--color-primary); text-align: left;
+        }
+        .saved-routine-header {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+        }
+        .saved-routine-name { font-size: 1.4em; font-family: 'Anton', sans-serif; letter-spacing: 1px; color: var(--color-primary); }
+        .saved-routine-student { font-size: 1em; color: var(--color-accent); font-style: italic; }
+        .saved-routine-exercises { color: var(--color-accent); font-size: 0.95em; margin-bottom: 15px; }
+        .saved-routine-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+        .routine-action-btn {
+            padding: 8px 16px; font-size: 14px; border-radius: 6px; cursor: pointer;
+            border: 1px solid var(--color-border); background-color: var(--color-card-darker);
+            color: var(--color-text); transition: all 0.3s ease;
+        }
+        .routine-action-btn:hover { border-color: var(--color-primary); color: var(--color-primary); }
+        .routine-action-btn.share { border-color: var(--color-success); color: var(--color-success); }
+        .routine-action-btn.share:hover { background-color: var(--color-success); color: var(--color-light); }
+        .routine-action-btn.delete { border-color: var(--color-secondary); color: var(--color-secondary); }
+        .routine-action-btn.delete:hover { background-color: var(--color-secondary); color: var(--color-light); }
+
+        /* DAY TABS STYLES */
+        .day-tabs-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .day-tab-btn {
+            background: var(--color-card);
+            color: var(--color-text);
+            border: 2px solid var(--color-border);
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Roboto', sans-serif;
+            font-weight: 700;
+        }
+        .day-tab-btn.has-exercises {
+            border-color: var(--color-primary);
+        }
+        .day-tab-btn.active {
+            background-color: var(--color-primary);
+            color: var(--color-dark);
+            border-color: var(--color-primary);
+            box-shadow: 0 0 10px var(--glow-primary);
+        }
+        .day-content { display: none; }
+        .day-content.active { display: block; }
+        .daily-notes-input {
+            width: 100%;
+            background-color: var(--color-card-darker);
+            color: var(--color-text);
+            border: 1px solid var(--color-border);
+            border-radius: 8px;
+            padding: 10px;
+            margin-top: 15px;
+            margin-bottom: 10px;
+            font-family: 'Roboto', sans-serif;
+            box-sizing: border-box;
+        }
+
+        @media (max-width: 768px) {  
+            .trainer-hub-container { margin: 20px 10px; padding: 15px; }  
+            h1 {font-size: 2.2em;}  
+            .selected-exercise-settings { flex-wrap: wrap; gap: 5px; }
+            .saved-routine-actions { flex-direction: column; align-items: stretch; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Contenedor principal para la app del entrenador -->
+<div id="trainer-app-wrapper">
+    <div class="trainer-hub-container">
+        <div id="login-view" class="trainer-hub-section active">
+            <h1><strong>Personal Trainer</strong> Pro</h1>
+            <p>Tu centro de mando para crear y gestionar rutinas de entrenamiento.</p>
+            
+            <form id="login-form" class="auth-form">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="login-email">Email de Entrenador</label>
+                        <input type="email" id="login-email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="login-password">Contraseña</label>
+                        <input type="password" id="login-password" required>
+                    </div>
+                </div>
+                <div class="form-buttons">
+                    <button type="submit" class="hub-btn">Ingresar</button>
+                </div>
+            </form>
+
+            <form id="register-form" class="auth-form" style="display:none; margin-top: 20px;">
+                <div class="form-grid">
+                    <div class="form-group"> <label for="register-email">Email</label> <input type="email" id="register-email" required> </div>
+                    <div class="form-group"> <label for="register-password">Contraseña</label> <input type="password" id="register-password" required minlength="6" placeholder="Mínimo 6 caracteres"> </div>
+                    <div class="form-group"> <label for="register-password-confirm">Confirmar Contraseña</label> <input type="password" id="register-password-confirm" required minlength="6"> </div>
+                </div>
+                <div class="form-buttons"> <button type="submit" class="hub-btn">Crear Cuenta</button> </div>
+            </form>
+
+            <div class="auth-switch">
+                <button id="toggle-auth-mode" class="hub-btn hub-btn-secondary">¿No tienes cuenta? Regístrate</button>
+            </div>
+        </div>
+        
+        <!-- Dashboard / Mis Rutinas -->
+        <div id="dashboard-view" class="trainer-hub-section">
+            <h2>Panel de Planes</h2>
+            <p>Aquí están todos los planes que has creado. Puedes editarlos, eliminarlos o compartir el enlace con tus alumnos.</p>
+            <button class="hub-btn" data-target="custom-routine-creator"><i class="fa-solid fa-plus"></i> Crear Nuevo Plan</button>
+            <div id="saved-routines-list" style="margin-top: 20px;"></div>
+            <button id="logout-btn" class="hub-btn hub-btn-secondary" style="margin-top: 20px;">Cerrar Sesión</button>
+        </div>
+        
+        <!-- Creador de Rutinas -->
+        <div id="custom-routine-creator" class="trainer-hub-section">
+            <h2>Creador de Plan Semanal</h2>
+            <p>Diseña el plan de entrenamiento perfecto para tu alumno, día por día.</p>
+
+            <div class="exercise-search-container">
+                <input type="text" id="custom-routine-name" placeholder="Nombre del Plan (Ej: Volumen Semana 1)" maxlength="50">
+                <input type="text" id="student-name" placeholder="Nombre del Alumno (Ej: Ana Pérez)" maxlength="50">
+            </div>
+
+            <div class="form-group" style="margin-bottom: 20px;">
+                <label for="additional-instructions">Instrucciones Generales del Plan</label>
+                <textarea id="additional-instructions" placeholder="Ej: Recuerda calentar 10 min antes de cada sesión. Descansa 90 segundos entre series."></textarea>
+            </div>
+            
+            <h3 style="color: var(--color-primary); margin-bottom: 15px;">Selecciona un día para editar</h3>
+            <div id="day-tabs-container" class="day-tabs-container"></div>
+            
+            <div id="day-actions-container" style="margin-bottom: 20px; display: none;">
+                <button id="copy-day-btn" class="hub-btn hub-btn-secondary"><i class="fa-solid fa-copy"></i> Copiar Rutina de Otro Día</button>
+            </div>
+
+            <div id="active-day-content" style="display: none;">
+                <div class="exercise-search" style="margin-bottom: 20px;">
+                    <input type="text" id="exercise-search-input" placeholder="Buscar ejercicio para añadir a este día..." class="exercise-search-container input">
+                </div>
+
+                <div class="exercise-filters">
+                    <select id="category-filter">
+                        <option value="">Todos los Grupos Musculares</option>
+                        <option value="abdominales">Abdominales</option>
+                        <option value="antebrazo">Antebrazo</option>
+                        <option value="espalda">Espalda</option>
+                        <option value="biceps">Bíceps</option>
+                        <option value="hombro">Hombro</option>
+                        <option value="pecho">Pecho</option>
+                        <option value="pierna">Pierna</option>
+                        <option value="triceps">Tríceps</option>
+                    </select>
+                </div>
+
+                <div class="exercise-list" id="available-exercises"></div>
+
+                <div class="selected-exercises">
+                    <h3 style="color: var(--color-primary); margin-bottom: 15px;">Ejercicios del Día (<span id="selected-count">0</span>)</h3>
+                    <textarea class="daily-notes-input" id="daily-notes" placeholder="Añadir notas para este día (opcional)..."></textarea>
+                    <div id="selected-exercises-list">
+                        <p style="color: var(--color-accent); text-align: center;">Selecciona un día y añade ejercicios</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-buttons">
+                <button id="save-custom-routine-btn" class="hub-btn" disabled> <i class="fa-solid fa-save"></i> Guardar Plan</button>
+                <button class="hub-btn hub-btn-secondary" data-target="dashboard-view">Cancelar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Contenedor que se usará para la vista pública del alumno -->
+<div id="public-routine-view-wrapper"></div>
+
+<!-- Modal Universal -->
+<div id="modal" class="modal-overlay">
+    <div class="modal-content">
+        <p id="modal-message"></p>
+        <div id="modal-spinner" class="spinner" style="display: none;"></div>
+        <div id="modal-share-content"></div>
+        <div id="modal-buttons"></div>
+    </div>
+</div>
+
+<script>
+    // Manifest dinámico para PWA
+    const manifest = {
+        "name": "Personal Trainer Pro",
+        "short_name": "PTPro",
+        "start_url": ".",
+        "display": "standalone",
+        "background_color": "#121212",
+        "theme_color": "#FF4500",
+        "description": "Creador de rutinas profesionales para entrenadores.",
+        "icons": [{ "src": "https://placehold.co/192x192/FF4500/FFFFFF?text=PTP", "sizes": "192x192", "type": "image/png" }, { "src": "https://placehold.co/512x512/FF4500/FFFFFF?text=PTP", "sizes": "512x512", "type": "image/png" }]
+    };
+    document.getElementById('manifest').setAttribute('href', URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/json' })));
+</script>
+
+<script type="module">
+    // --- IMPORTACIONES DE FIREBASE ---
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, collection, addDoc, getDocs, deleteDoc, query, where, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // --- CONFIGURACIÓN DE TU PROYECTO DE FIREBASE ---
+    const firebaseConfig = {
+        apiKey: "AIzaSyAm73lVXPJaccAwPJs8MyP8Mh8kBrvcAMM",
+        authDomain: "appoficial-84d90.firebaseapp.com",
+        projectId: "appoficial-84d90",
+        storageBucket: "appoficial-84d90.appspot.com",
+        messagingSenderId: "879173468964",
+        appId: "1:879173468964:web:c0b715a48839bdbcd3a9b1"
+    };
+
+    // --- INICIALIZACIÓN DE FIREBASE ---
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    let currentUserId = null;
+    
+    // Para más detalles en la consola durante el desarrollo
+    setLogLevel('debug'); 
+
+    // --- BASE DE DATOS DE EJERCICIOS ---
+    // ==========================================================
+    // PEGAR LISTA DE EJERCICIOS "AQUI"
+const ejerciciosTraducidos = {
+  abdominales: [
+    { name: "Limpiaparabrisas (Wind Wipers)", video: "https://vimeo.com/1102293151" },
+    { name: "Ruedas a Dedos (Wheels To Toes)", video: "https://vimeo.com/1102293100" },
+    { name: "Ruedas al Cielo (Wheels To Heaven)", video: "https://vimeo.com/1102293062" },
+    { name: "Caminata (Walkout)", video: "https://vimeo.com/1102292998" },
+    { name: "V Up", video: "https://vimeo.com/1102292936" },
+    { name: "V Abdominales", video: "https://vimeo.com/1102292886" },
+    { name: "Abdominal Supino en Suspension Trainer con Agarre", video: "https://vimeo.com/1102292829" },
+    { name: "Reverse Ab Rollout en Suspension Trainer con Agarre", video: "https://vimeo.com/1102292769" },
+    { name: "Pull Through en Suspension Trainer con Agarre", video: "https://vimeo.com/1102292698" },
+    { name: "Elevación de Cadera con Pierna Recta Colgado en Suspension Trainer con Agarre", video: "https://vimeo.com/1102292652" },
+    { name: "Elevación de Cadera con Pierna Colgado en Suspension Trainer con Agarre", video: "https://vimeo.com/1102292606" },
+    { name: "Rodillas a Codos Colgado en Suspension Trainer con Agarre", video: "https://vimeo.com/1102292588" },
+    { name: "Abdominal Fallout en Suspension Trainer con Agarre", video: "https://vimeo.com/1102292553" },
+    { name: "Abdominal Oblicuo de Pie", video: "https://vimeo.com/1102292459" },
+    { name: "Giro Oblicuo con Cable de Pie", video: "https://vimeo.com/1102292402" },
+    { name: "Ab Wheel Rollout de Pie", video: "https://vimeo.com/1102292345" },
+    { name: "Plancha Araña (Spider Plan)", video: "https://vimeo.com/1102292276" },
+    { name: "Situps (Abdominales Clásicos)", video: "https://vimeo.com/1102292252" },
+    { name: "Plancha Lateral (Side Plancha)", video: "https://vimeo.com/1102292213" },
+    { name: "Abdominal Oblicuo en Plancha Lateral", video: "https://vimeo.com/1102292150" },
+    { name: "V Up Sentado", video: "https://vimeo.com/1102292102" },
+    { name: "Abdominales de Suelo Sentado", video: "https://vimeo.com/1102292023" },
+    { name: "Patada Tijera (Scissors Kick)", video: "https://vimeo.com/1102291962" },
+    { name: "Giro Ruso con Balón con Peso", video: "https://vimeo.com/1102291914" },
+    { name: "Caracoles Abdominales (Abs Snails)", video: "https://vimeo.com/1102187202" },
+    { name: "Abdominales Abdominales (Crunches)", video: "https://vimeo.com/1102187091" },
+    { name: "Abdominales Abdominales con Pausa (Crunches With Hold)", video: "https://vimeo.com/1102186944" },
+    { name: "Elevación de Pierna Alterna", video: "https://vimeo.com/1102186256" },
+    { name: "Elevación de Pierna Alterna con Cabeza Arriba", video: "https://vimeo.com/1102186156" },
+    { name: "Elevación de Pierna Alterna desde Posición de Plancha Inversa", video: "https://vimeo.com/1102186083" },
+    { name: "Tirón de Pierna Alterna (Alternate Pierna Pull)", video: "https://vimeo.com/1102185986" },
+    { name: "Toques de Talón Alternos", video: "https://vimeo.com/1102185928" },
+    { name: "Plancha de Brazo y Pierna Alternos", video: "https://vimeo.com/1102185872" },
+    { name: "Abdominal con Giro en el Aire", video: "https://vimeo.com/1102185691" },
+    { name: "Abdominal Bicicleta en el Aire", video: "https://vimeo.com/1102185607" },
+    { name: "Caracoles Abdominales (Abs Snails) (2)", video: "https://vimeo.com/1102185331" },
+    { name: "Abdominales Abdominales (Crunches) (2)", video: "https://vimeo.com/1102185275" },
+    { name: "Abdominales Abdominales con Pausa (Crunches With Hold) (2)", video: "https://vimeo.com/1102185218" },
+    { name: "Máquina de Abdominales Abdominales", video: "https://vimeo.com/1102185186" },
+    { name: "Ab Wheel Tómalo o Déjalo", video: "https://vimeo.com/1102185119" },
+    { name: "Ab Wheel Hacia la Derecha", video: "https://vimeo.com/1102185068" },
+    { name: "Ab Wheel Pulsos", video: "https://vimeo.com/1102184447" },
+    { name: "Ab Wheel Hacia la Izquierda", video: "https://vimeo.com/1102184393" },
+    { name: "Ab Wheel a Medio Camino", video: "https://vimeo.com/1102184330" },
+    { name: "Ab Wheel Hasta el Final", video: "https://vimeo.com/1102184263" },
+    { name: "Toque de Talón a 90 Grados", video: "https://vimeo.com/1101944969" },
+    { name: "Hiperextensión con Giro a 45 Grados", video: "https://vimeo.com/1101944909" },
+    { name: "Inclinación Lateral a 45 Grados", video: "https://vimeo.com/1101944838" },
+    { name: "Bicicleta con Giro de Rodilla a Codo a 45 Grados", video: "https://vimeo.com/1101944751" },
+    { name: "Plancha con Elevación de Pierna Alterna", video: "https://vimeo.com/1102192252" },
+    { name: "Elevación de Pierna con Toque de Dedo Alterno", video: "https://vimeo.com/1102192315" },
+    { name: "Abdominales Oblicuos Clásicos Alternos", video: "https://vimeo.com/1102192483" },
+    { name: "Toque de Dedo Alterno", video: "https://vimeo.com/1102192568" },
+    { name: "Abdominales Clásicos Asistidos", video: "https://vimeo.com/1102192685" },
+    { name: "Situp con Barra (Barbell Situp)", video: "https://vimeo.com/1102193988" },
+    { name: "Abdominales en Banco Declinado", video: "https://vimeo.com/1102194106" },
+    { name: "Giro Acostado con Rodilla Doblada (en Fitball)", video: "https://vimeo.com/1102194195" },
+    { name: "Abdominal con Giro de Bicicleta", video: "https://vimeo.com/1102194265" },
+    { name: "Abdominales Bicicletas (Crunches)", video: "https://vimeo.com/1102194302" },
+    { name: "Bicicletas", video: "https://vimeo.com/1102194360" },
+    { name: "Bottoms-Up Media Repetición (Kettlebell)", video: "https://vimeo.com/1102194425" },
+    { name: "Abdominales Brasileños", video: "https://vimeo.com/1102194453" },
+    { name: "Puente - Escalador de Montaña (Cruzado)", video: "https://vimeo.com/1102194529" },
+    { name: "Abdominal con Cable de Pie", video: "https://vimeo.com/1102194567" },
+    { name: "Giro con Cable", video: "https://vimeo.com/1102194650" },
+    { name: "Elevación de Pierna en Silla de Capitán (Captains Chair)", video: "https://vimeo.com/1102194682" },
+    { name: "Elevación de Pierna Recta en Silla de Capitán", video: "https://vimeo.com/1102195830" },
+    { name: "Elevación de Pecho con Rotación", video: "https://vimeo.com/1102195882" },
+    { name: "Giro de Cangrejo con Toque de Dedo", video: "https://vimeo.com/1102195952" },
+    { name: "Elevaciones de Pierna Criss Cross", video: "https://vimeo.com/1102195998" },
+    { name: "Abdominal Rana en el Suelo", video: "https://vimeo.com/1102196270" },
+    { name: "Elevación de Pierna Abdominal", video: "https://vimeo.com/1102196293" },
+    { name: "Abdominal Clásico Completo en Banco Declinado", video: "https://vimeo.com/1102196465" },
+    { name: "Abdominales Oblicuos en Banco Declinado (Peso Corporal)", video: "https://vimeo.com/1102196499" },
+    { name: "Abdominales Oblicuos en Banco Declinado (Mancuernas)", video: "https://vimeo.com/1102196569" },
+    { name: "Abdominal Inverso de Pierna Doblada Declinado", video: "https://vimeo.com/1102196627" },
+    { name: "Abdominales Clásicos Flotantes Declinados (Peso Corporal)", video: "https://vimeo.com/1102196661" },
+    { name: "Abdominal Clásico Declinado", video: "https://vimeo.com/1102196735" },
+    { name: "Abdominales Clásicos Declinados (Mancuernas)", video: "https://vimeo.com/1102196769" },
+    { name: "Dumbbell Kneeling Wood Chopper (Leñador de Rodillas con Mancuerna)", video: "https://vimeo.com/1102197960" }
+  ],
+  antebrazo: [
+    { name: "Extensión de Muñeca con Mancuerna", video: "https://vimeo.com/1102776057" },
+    { name: "Extensión de Muñeca con Barra", video: "https://vimeo.com/1102776042" },
+    { name: "Extensión de Muñeca con Barra (2)", video: "https://vimeo.com/1102776017" },
+    { name: "Curl de Muñeca con Mancuerna", video: "https://vimeo.com/1102775996" },
+    { name: "Curl de Muñeca con Barra", video: "https://vimeo.com/1102775974" },
+    { name: "Curl de Muñeca Sentado con Barra Z (Ez Bar)", video: "https://vimeo.com/1102775956" },
+    { name: "Curl de Muñeca de Pie con Mancuerna", video: "https://vimeo.com/1102775936" },
+    { name: "Curl de Muñeca Neutral Sentado con Mancuerna", video: "https://vimeo.com/1102775921" },
+    { name: "Curl de Muñeca Inverso con Mancuerna", video: "https://vimeo.com/1102775892" },
+    { name: "Curl de Muñeca sobre Banco con Mancuerna", video: "https://vimeo.com/1102775867" },
+    { name: "Curl de Muñeca Inverso sobre Banco con Mancuerna", video: "https://vimeo.com/1102775848" },
+    { name: "Curl de Muñeca a Un Brazo con Mancuerna", video: "https://vimeo.com/1102775835" },
+    { name: "Curl de Muñeca Neutral Sentado a Un Brazo con Mancuerna", video: "https://vimeo.com/1102775820" },
+    { name: "Curl de Muñeca Inverso a Un Brazo con Mancuerna", video: "https://vimeo.com/1102775807" },
+    { name: "Extensión de Muñeca con Cable", video: "https://vimeo.com/1102775754" },
+    { name: "Curl de Muñeca con Cable", video: "https://vimeo.com/1102775742" },
+    { name: "Extensión de Muñeca con Barra de Rodillas", video: "https://vimeo.com/1102775715" },
+    { name: "Curl de Muñeca con Barra y Piernas Anchas", video: "https://vimeo.com/1102775702" },
+    { name: "Curl de Muñeca con Barra de Rodillas", video: "https://vimeo.com/1102775686" },
+    { name: "Curl de Muñeca con Barra por Detrás de Pie", video: "https://vimeo.com/1102775672" },
+    { name: "Curl de Muñeca con Palma Abajo sobre Banco con Barra (Mujer)", video: "https://vimeo.com/1102775655" },
+    { name: "Curl de Muñeca a Un Brazo con Banda (Mujer)", video: "https://vimeo.com/1102775631" }
+  ],
+  espalda: [
+    { name: "Jalón al Pecho con Barra V (V Bar Lat Pull Down)", video: "https://vimeo.com/1102315743" },
+    { name: "Peso Muerto con Barra Hexagonal (Trap Bar Peso Muerto)", video: "https://vimeo.com/1102315692" },
+    { name: "Dominada en Suspension Trainer con Agarre", video: "https://vimeo.com/1102315580" },
+    { name: "Remo con Cable con Barra Recta Agarre Normal", video: "https://vimeo.com/1102314497" },
+    { name: "Remo con Cable con Barra Recta Agarre Cerrado", video: "https://vimeo.com/1102314461" },
+    { name: "Jalón con Cable con Barra Recta", video: "https://vimeo.com/1102314418" },
+    { name: "Pullover Lateral con Cable de Pie", video: "https://vimeo.com/1102314384" },
+    { name: "Remo Bajo con Cable a Un Brazo de Pie", video: "https://vimeo.com/1102314310" },
+    { name: "Remo con Cable a Un Brazo Derecho", video: "https://vimeo.com/1102314261" },
+    { name: "Remo con Cable a Un Brazo Izquierdo", video: "https://vimeo.com/1102314207" },
+    { name: "Remo Sentado con Banda de Resistencia - Cable", video: "https://vimeo.com/1102314154" },
+    { name: "Remo Sentado en Máquina Agarre Normal", video: "https://vimeo.com/1102314117" },
+    { name: "Remo Sentado en Máquina con Barra V", video: "https://vimeo.com/1102314073" },
+    { name: "Peso Muerto Rumano con Barra", video: "https://vimeo.com/1102314036" },
+    { name: "Jalón al Pecho con Agarre Inverso", video: "https://vimeo.com/1102313988" },
+    { name: "Pulldown Supinado con Brazo Recto Cruzado con Banda de Resistencia", video: "https://vimeo.com/1102312448" },
+    { name: "Remo con Banda de Resistencia - Cable", video: "https://vimeo.com/1102312386" },
+    { name: "Dominada Agarre Ancho", video: "https://vimeo.com/1102312221" },
+    { name: "Dominada Agarre Normal", video: "https://vimeo.com/1102312178" },
+    { name: "Remo con Mancuernas en Banco Prono", video: "https://vimeo.com/1102312114" },
+    { name: "Remo con Mancuernas en Banco Prono Agarre Supinado", video: "https://vimeo.com/1102312073" },
+    { name: "Remo con Mancuernas en Banco Prono Agarre Pronado", video: "https://vimeo.com/1102312037" },
+    { name: "Remo con Barra en Banco Prono Agarre Inverso", video: "https://vimeo.com/1102311991" },
+    { name: "Remo con Barra en Banco Prono Agarre Pronado", video: "https://vimeo.com/1102311943" },
+    { name: "Extensión de Espalda Tumbado", video: "https://vimeo.com/1102311885" },
+    { name: "Jalón al Pecho Agarre Ancho", video: "https://vimeo.com/1102311836" },
+    { name: "Jalón al Pecho Agarre Normal", video: "https://vimeo.com/1102311793" },
+    { name: "Jalón al Pecho Agarre Cerrado", video: "https://vimeo.com/1102311741" },
+    { name: "Remo con Landmine", video: "https://vimeo.com/1102311692" },
+    { name: "Remo con Cuerda de Salto Pantalla Blanca", video: "https://vimeo.com/1102311609" },
+    { name: "Remo Invertido en Máquina Smith", video: "https://vimeo.com/1102311535" },
+    { name: "Remo Alto de Placa Cargada Martillo Strength a Un Brazo", video: "https://vimeo.com/1102311492" },
+    { name: "Remo Alto de Placa Cargada Martillo Strength a Ambos Brazos", video: "https://vimeo.com/1102310885" },
+    { name: "Remo Alto de Placa Cargada Martillo Strength Brazos Alternos", video: "https://vimeo.com/1102310825" },
+    { name: "Good Mornings con Mancuernas", video: "https://vimeo.com/1102310723" },
+    { name: "Remo a Un Brazo con Mancuernas", video: "https://vimeo.com/1102310540" },
+    { name: "Plancha con Remo Alterno con Mancuernas", video: "https://vimeo.com/1102310506" },
+    { name: "Pullover con Mancuerna", video: "https://vimeo.com/1102310315" },
+    { name: "Pullover con Mancuerna en el Suelo", video: "https://vimeo.com/1102310287" },
+    { name: "Pullover con Mancuerna (Versión 2)", video: "https://vimeo.com/1102310269" },
+    { name: "Remo Inclinado con Mancuerna", video: "https://vimeo.com/1102309000" },
+    { name: "Remo a Dos Brazos con Mancuernas Agarre Martillo en Banco Inclinado", video: "https://vimeo.com/1102308979" },
+    { name: "Remo con Mancuerna Inclinado hacia Adelante", video: "https://vimeo.com/1102308894" },
+    { name: "Remo Inverso con Mancuerna Inclinado hacia Adelante", video: "https://vimeo.com/1102308860" },
+    { name: "Pullover con Mancuerna y Brazo Doblado", video: "https://vimeo.com/1102308834" },
+    { name: "Dominada Comando", video: "https://vimeo.com/1102308729" },
+    { name: "Chin-Up (Dominada Supina) Agarre Cerrado Inverso", video: "https://vimeo.com/1102308689" },
+    { name: "Chin-Up (Dominada Supina) (Isométrico y Negativo)", video: "https://vimeo.com/1102308653" },
+    { name: "Chin Ups (Dominada Supina) (Agarre Paralelo Estrecho)", video: "https://vimeo.com/1102308629" },
+    { name: "Chin Up (Dominada Supina)", video: "https://vimeo.com/1102308603" },
+    { name: "Chin Up (Dominada Supina) Inverso Agarre Ancho", video: "https://vimeo.com/1102308550" },
+    { name: "Chin Up (Dominada Supina) Inverso Agarre Normal", video: "https://vimeo.com/1102308503" },
+    { name: "Chin Up (Dominada Supina) Inverso Agarre Cerrado", video: "https://vimeo.com/1102308450" },
+    { name: "Pulldown con Cable con Agarre Inferior Ancho", video: "https://vimeo.com/1102308420" },
+    { name: "Tirón con Giro con Cable", video: "https://vimeo.com/1102308382" },
+    { name: "Jalón al Pecho con Cable con Agarre Paralelo de Doble Mango", video: "https://vimeo.com/1102308350" },
+    { name: "Pulldown con Cable con Brazo Recto", video: "https://vimeo.com/1102308317" },
+    { name: "Encogimiento Silverback con Cable", video: "https://vimeo.com/1102308261" },
+    { name: "Remo Sentado con Cable Agarre Supino", video: "https://vimeo.com/1102308223" },
+    { name: "Remo Sentado con Cable", video: "https://vimeo.com/1102308196" },
+    { name: "Remo Sentado con Cable a Un Brazo Alterno", video: "https://vimeo.com/1102308165" },
+    { name: "Remo Sentado en el Suelo con Cable", video: "https://vimeo.com/1102308125" },
+    { name: "Remo Inclinado con Mancuerna (2)", video: "https://vimeo.com/1102307513" },
+    { name: "Remo a Dos Brazos con Mancuernas Agarre Martillo en Banco Inclinado (2)", video: "https://vimeo.com/1102307481" },
+    { name: "Good Morning Cáliz con Mancuerna", video: "https://vimeo.com/1102307432" },
+    { name: "Remo con Mancuerna Inclinado hacia Adelante (2)", video: "https://vimeo.com/1102307398" },
+    { name: "Remo Alto Sentado Inverso con Agarre Cable y Espalda Recta", video: "https://vimeo.com/1102304957" },
+    { name: "Pulldown Trasero con Cable", video: "https://vimeo.com/1102304919" },
+    { name: "Pushdown con Cable (Brazo Recto)", video: "https://vimeo.com/1102304894" },
+    { name: "Pulldown con Cable", video: "https://vimeo.com/1102304860" },
+    { name: "Pulldown con Cable (Barra Pro Lat)", video: "https://vimeo.com/1102304827" },
+    { name: "Remo con Cable a Un Brazo Inclinado hacia Adelante", video: "https://vimeo.com/1102304683" },
+    { name: "Remo Sentado Bajo con Cable", video: "https://vimeo.com/1102304615" },
+    { name: "Plegaria de Dorsales con Cable", video: "https://vimeo.com/1102304561" },
+    { name: "Jalón al Pecho Frontal con Cable Agarre Cerrado", video: "https://vimeo.com/1102304533" },
+    { name: "Remo Inverso con Cable Inclinado hacia Adelante", video: "https://vimeo.com/1102304475" },
+    { name: "Pulldown Lateral con Barra de Cable", video: "https://vimeo.com/1102304435" },
+    { name: "Remo Inclinado con Barra", video: "https://vimeo.com/1102304380" },
+    { name: "Remo con Barra Inclinado hacia Adelante", video: "https://vimeo.com/1102304303" },
+    { name: "Dominadas en Banco", video: "https://vimeo.com/1102304278" },
+    { name: "Jalón al Pecho por Detrás del Cuello en Máquina", video: "https://vimeo.com/1102304237" },
+    { name: "Remo Vertical con Barra Agarre Ancho", video: "https://vimeo.com/1102304174" },
+    { name: "Remo Vertical con Barra", video: "https://vimeo.com/1102304144" },
+    { name: "Remo Inclinado con Barra Agarre Inferior", video: "https://vimeo.com/1102304116" },
+    { name: "Good Morning Sentado con Barra", video: "https://vimeo.com/1102302606" },
+    { name: "Remo Inclinado Inverso con Barra", video: "https://vimeo.com/1102302554" },
+    { name: "Remo Pendlay con Barra", video: "https://vimeo.com/1102302412" },
+    { name: "Remo Tumbado con Barra", video: "https://vimeo.com/1102302329" },
+    { name: "Remo Inclinado con Barra Agarre Supinado", video: "https://vimeo.com/1102301943" },
+    { name: "Dominada con Banda", video: "https://vimeo.com/1102301771" },
+    { name: "Remo Alto a Un Brazo de Rodillas con Banda", video: "https://vimeo.com/1102301648" },
+    { name: "Remo Inclinado con Banda", video: "https://vimeo.com/1102299708" }
+  ],
+  biceps: [
+    { name: "Curl Zottman con Banda de Resistencia Simultáneo", video: "https://vimeo.com/1102775382" },
+    { name: "Curl Zottman con Mancuerna Simultáneo", video: "https://vimeo.com/1102775355" },
+    { name: "Curl Araña (Spider Curl) con Barra Z (Ez Bar)", video: "https://vimeo.com/1102775336" },
+    { name: "Curl Araña (Spider Curl) con Mancuernas Simultáneo", video: "https://vimeo.com/1102775314" },
+    { name: "Curl Araña (Spider Curl) con Barra", video: "https://vimeo.com/1102775292" },
+    { name: "Curl de Bíceps con Mancuerna Única", video: "https://vimeo.com/1102775274" },
+    { name: "Curl Inverso con Banda de Resistencia Simultáneo", video: "https://vimeo.com/1102775250" },
+    { name: "Curl Inverso con Barra", video: "https://vimeo.com/1102775222" },
+    { name: "Curl Predicador con Barra Z (Ez Bar)", video: "https://vimeo.com/1102775180" },
+    { name: "Curl Predicador con Barra Z (Ez Bar) Agarre Ancho", video: "https://vimeo.com/1102775157" },
+    { name: "Curl Predicador con Barra Z (Ez Bar) Agarre Cerrado", video: "https://vimeo.com/1102774810" },
+    { name: "Curl Predicador con Mancuernas Simultáneo", video: "https://vimeo.com/1102774786" },
+    { name: "Curl de Bíceps Tumbado Bajo con Banda de Resistencia", video: "https://vimeo.com/1102774774" },
+    { name: "Curl con Mancuerna Inclinado", video: "https://vimeo.com/1102774748" },
+    { name: "Curl de Bíceps Iso-Lateral MTS Martillo Strength a Un Brazo", video: "https://vimeo.com/1102774711" },
+    { name: "Curl de Bíceps Iso-Lateral MTS Martillo Strength a Ambos Brazos", video: "https://vimeo.com/1102774693" },
+    { name: "Curl Martillo con Banda de Resistencia Simultáneo", video: "https://vimeo.com/1102774639" },
+    { name: "Curl con Barra Z (Ez Barbell Curl)", video: "https://vimeo.com/1102774630" },
+    { name: "Curl con Barra Z (Ez Barbell Curl) Agarre Cerrado", video: "https://vimeo.com/1102774622" },
+    { name: "Curl con Cable con Barra Z (Ez Bar) Agarre Ancho en Máquina Crossover", video: "https://vimeo.com/1102774605" },
+    { name: "Curl con Cable con Barra Z (Ez Bar) Agarre Ancho", video: "https://vimeo.com/1102774591" },
+    { name: "Curl de Bíceps con Barra Z (Ez Bar) Agarre Ancho", video: "https://vimeo.com/1102774570" },
+    { name: "Curl de Bíceps con Barra Z (Ez Bar) Agarre Normal", video: "https://vimeo.com/1102774551" },
+    { name: "Curl de Bíceps con Barra Z (Ez Bar) Agarre Cerrado", video: "https://vimeo.com/1102774531" },
+    { name: "Curl Predicador Zottman con Mancuerna", video: "https://vimeo.com/1102774510" },
+    { name: "Curl Zottman con Mancuerna", video: "https://vimeo.com/1102774493" },
+    { name: "Curl de Bíceps de Camarero con Mancuerna (Waiter Curl)", video: "https://vimeo.com/1102774472" },
+    { name: "Curl de Bíceps Simultáneo Ancho de Pie con Mancuerna", video: "https://vimeo.com/1102774455" },
+    { name: "Curl de Bíceps Simultáneo de Pie con Mancuerna", video: "https://vimeo.com/1102774441" },
+    { name: "Curl Inverso de Pie con Mancuerna", video: "https://vimeo.com/1102774430" },
+    { name: "Curl Predicador de Pie con Mancuerna", video: "https://vimeo.com/1102774419" },
+    { name: "Curl a Un Brazo sobre Banco Inclinado de Pie con Mancuerna", video: "https://vimeo.com/1102774396" },
+    { name: "Curl de Concentración a Un Brazo de Pie con Mancuerna", video: "https://vimeo.com/1102774382" },
+    { name: "Curl Arrastre Martillo de Pie con Mancuerna (Drag Curl)", video: "https://vimeo.com/1102773921" },
+    { name: "Curl Zottman Sentado con Mancuerna", video: "https://vimeo.com/1102773849" },
+    { name: "Curl de Concentración con Agarre Inverso Sentado con Mancuerna", video: "https://vimeo.com/1102773834" },
+    { name: "Curl Predicador Sentado con Mancuerna", video: "https://vimeo.com/1102773810" },
+    { name: "Curl Martillo Sentado con Mancuerna", video: "https://vimeo.com/1102773786" },
+    { name: "Curl Sentado con Mancuerna", video: "https://vimeo.com/1102773773" },
+    { name: "Curl Araña Inverso con Mancuerna", video: "https://vimeo.com/1102773763" },
+    { name: "Curl de Bíceps con Agarre Inverso con Mancuerna", video: "https://vimeo.com/1102773747" },
+    { name: "Curl Martillo Inclinado Prono con Mancuerna", video: "https://vimeo.com/1102773735" },
+    { name: "Curl Inclinado Prono con Mancuerna", video: "https://vimeo.com/1102773717" },
+    { name: "Curl Predicador con Mancuerna", video: "https://vimeo.com/1102773705" },
+    { name: "Curl Predicador con Mancuerna (Torsión de Torso)", video: "https://vimeo.com/1102773670" },
+    { name: "Curl Predicador Zottman a Un Brazo con Mancuerna", video: "https://vimeo.com/1102773653" },
+    { name: "Curl Predicador Inverso a Un Brazo con Mancuerna", video: "https://vimeo.com/1102773638" },
+    { name: "Curl Predicador Martillo a Un Brazo con Mancuerna", video: "https://vimeo.com/1102773620" },
+    { name: "Curl Supino Tumbado con Mancuerna", video: "https://vimeo.com/1102773604" },
+    { name: "Curl Simultáneo Inclinado con Mancuerna", video: "https://vimeo.com/1102773593" },
+    { name: "Curl Martillo Simultáneo Inclinado con Mancuerna", video: "https://vimeo.com/1102773584" },
+    { name: "Curl de Bíceps Simultáneo Inclinado con Mancuerna", video: "https://vimeo.com/1102773570" },
+    { name: "Curl Martillo Alterno Inclinado con Mancuerna", video: "https://vimeo.com/1102773556" },
+    { name: "Curl Alterno Inclinado con Mancuerna", video: "https://vimeo.com/1102773534" },
+    { name: "Curl de Bíceps Alterno Inclinado con Mancuerna", video: "https://vimeo.com/1102773517" },
+    { name: "Curl Alto con Mancuerna", video: "https://vimeo.com/1102773498" },
+    { name: "Curl Estricto Martillo con Mancuerna", video: "https://vimeo.com/1102773477" },
+    { name: "Curl Predicador Martillo con Mancuerna Brazos Simultáneos", video: "https://vimeo.com/1102773178" },
+    { name: "Curl Martillo con Mancuerna", video: "https://vimeo.com/1102773145" },
+    { name: "Curl Martillo con Mancuerna Brazos Simultáneos", video: "https://vimeo.com/1102773127" },
+    { name: "Medio Curl de Bíceps con Mancuerna para 21S", video: "https://vimeo.com/1102773106" },
+    { name: "Curl Arrastre de Bíceps sobre Hombro con Mancuerna", video: "https://vimeo.com/1102773088" },
+    { name: "Curls con Mancuerna", video: "https://vimeo.com/1102773074" },
+    { name: "Curls con Mancuerna Alternando", video: "https://vimeo.com/1102773061" },
+    { name: "Curl Martillo Cruzado con Mancuerna (Versión 2)", video: "https://vimeo.com/1102773029" },
+    { name: "Curl Simultáneo con Agarre Cerrado con Mancuerna", video: "https://vimeo.com/1102773005" },
+    { name: "Curl Martillo Sentado Alterno con Mancuerna", video: "https://vimeo.com/1102772975" },
+    { name: "Curl de Bíceps Alterno con Mancuerna", video: "https://vimeo.com/1102772947" },
+    { name: "Curl de Bíceps Alterno con Mancuerna (Versión 2)", video: "https://vimeo.com/1102772931" },
+    { name: "Curl Arrastre con Banda de Resistencia (Drag Curl)", video: "https://vimeo.com/1102772900" },
+    { name: "Curl Predicador Martillo con Mancuerna Brazos Simultáneos (2)", video: "https://vimeo.com/1102584339" },
+    { name: "Curl Martillo con Mancuerna (2)", video: "https://vimeo.com/1102584295" },
+    { name: "Curl Martillo con Mancuerna Brazos Simultáneos (2)", video: "https://vimeo.com/1102584242" },
+    { name: "Medio Curl de Bíceps con Mancuerna para 21S (2)", video: "https://vimeo.com/1102584217" },
+    { name: "Curl Arrastre de Bíceps sobre Hombro con Mancuerna (2)", video: "https://vimeo.com/1102584191" },
+    { name: "Curls con Mancuerna (2)", video: "https://vimeo.com/1102584151" },
+    { name: "Curls con Mancuerna Alternando (2)", video: "https://vimeo.com/1102584107" },
+    { name: "Curl Martillo Cruzado con Mancuerna (Versión 2) (2)", video: "https://vimeo.com/1102584056" },
+    { name: "Curl Simultáneo con Agarre Cerrado con Mancuerna (2)", video: "https://vimeo.com/1102584006" },
+    { name: "Curl Martillo Sentado Alterno con Mancuerna (2)", video: "https://vimeo.com/1102583948" },
+    { name: "Curl de Bíceps Alterno con Mancuerna (2)", video: "https://vimeo.com/1102583900" },
+    { name: "Curl de Bíceps Alterno con Mancuerna (Versión 2) (2)", video: "https://vimeo.com/1102583850" },
+    { name: "Curl Arrastre con Banda de Resistencia (Drag Curl) (2)", video: "https://vimeo.com/1102583797" },
+    { name: "Curl Arrastre con Mancuerna (Drag Curl)", video: "https://vimeo.com/1102570707" },
+    { name: "Curls de Concentración con Mancuerna", video: "https://vimeo.com/1102570644" },
+    { name: "Curl de Bíceps con Giro con Cable", video: "https://vimeo.com/1102570595" },
+    { name: "Curl Inverso con Cable", video: "https://vimeo.com/1102570558" },
+    { name: "Curl Predicador con Cable", video: "https://vimeo.com/1102570519" },
+    { name: "Curl por Encima de la Cabeza con Cable", video: "https://vimeo.com/1102570487" },
+    { name: "Curl de Bíceps Interno a Un Brazo con Cable", video: "https://vimeo.com/1102570447" },
+    { name: "Curl a Un Brazo con Cable", video: "https://vimeo.com/1102570416" },
+    { name: "Curl con Cable Agarre Cerrado", video: "https://vimeo.com/1102570373" },
+    { name: "Curl de Bíceps con Cable (Barra Z)", video: "https://vimeo.com/1102570354" },
+    { name: "Curl de Concentración de Pierna de Bíceps", video: "https://vimeo.com/1102570323" },
+    { name: "Curl de Bíceps a Press de Hombro con Banda de Resistencia", video: "https://vimeo.com/1102570281" },
+    { name: "Curl de Bíceps con Banda de Resistencia", video: "https://vimeo.com/1102569239" },
+    { name: "Curl de Bíceps con Cable Agarre Ancho en Máquina Crossover", video: "https://vimeo.com/1102569153" },
+    { name: "Curl de Bíceps con Cable Agarre Ancho", video: "https://vimeo.com/1102569100" },
+    { name: "Curl de Bíceps con Cable", video: "https://vimeo.com/1102569034" },
+    { name: "Curl de Bíceps Bajo en Máquina de Cable Agarre Normal", video: "https://vimeo.com/1102569001" },
+    { name: "Curl de Bíceps con Barra Agarre Ancho", video: "https://vimeo.com/1102568967" },
+    { name: "Curl de Bíceps de Pie con Barra Agarre Ancho", video: "https://vimeo.com/1102568925" },
+    { name: "Curl de Concentración de Pie con Barra", video: "https://vimeo.com/1102568887" },
+    { name: "Curl de Pie con Barra Agarre Cerrado", video: "https://vimeo.com/1102568827" },
+    { name: "Curl de Bíceps a Un Brazo con Barra", video: "https://vimeo.com/1102568796" },
+    { name: "Curl de Concentración de Bíceps Sentado con Barra", video: "https://vimeo.com/1102568754" },
+    { name: "Curl Araña Inverso con Barra", video: "https://vimeo.com/1102568708" },
+    { name: "Curl de Bíceps Inverso con Barra", video: "https://vimeo.com/1102568659" },
+    { name: "Curl Predicador con Barra", video: "https://vimeo.com/1102566550" },
+    { name: "Curl de Vuelta con Barra (Lap Curl)", video: "https://vimeo.com/1102566484" },
+    { name: "Curl Arrastre con Barra (Drag Curl)", video: "https://vimeo.com/1102566439" },
+    { name: "Curl Arrastre de Bíceps con Barra", video: "https://vimeo.com/1102566414" },
+    { name: "Curl de Bíceps con Barra", video: "https://vimeo.com/1102566347" },
+    { name: "Curl de Bíceps con Barra Agarre Ancho", video: "https://vimeo.com/1102566318" },
+    { name: "Curl de Bíceps con Barra Agarre Normal", video: "https://vimeo.com/1102566262" },
+    { name: "Curl de Bíceps con Barra Agarre Cerrado", video: "https://vimeo.com/1102566203" },
+    { name: "Curl de Bíceps Alterno con Barra (Mujer)", video: "https://vimeo.com/1102566173" },
+    { name: "Curl Araña Inverso con Banda (Mujer)", video: "https://vimeo.com/1102566139" },
+    { name: "Curl Martillo Inclinado Prono con Banda (Mujer)", video: "https://vimeo.com/1102566115" },
+    { name: "Curl Inclinado Prono con Banda (Mujer)", video: "https://vimeo.com/1102566098" },
+    { name: "Curl de Bíceps con Banda Agarre Cerrado", video: "https://vimeo.com/1102316982" },
+    { name: "Curls Martillo Alternos Sentado con Mancuernas", video: "https://vimeo.com/1102316934" },
+    { name: "Curls Martillo de Bíceps Alternos con Banda de Resistencia", video: "https://vimeo.com/1102316909" },
+    { name: "Curl de Bíceps Alterno Sentado con Mancuernas", video: "https://vimeo.com/1102316874" },
+    { name: "Curl Martillo Alterno de Pie con Mancuernas", video: "https://vimeo.com/1102316845" },
+    { name: "Curl Martillo Alterno Sentado con Mancuernas", video: "https://vimeo.com/1102316802" },
+    { name: "Curl de Bíceps Alterno con Banda de Resistencia", video: "https://vimeo.com/1102316746" },
+    { name: "Curl de Bíceps Alterno de Pie con Mancuernas", video: "https://vimeo.com/1102316694" }
+  ],
+  hombro: [
+    { name: "Rotación Hacia Arriba con Brazos Doblados", video: "https://vimeo.com/1104264579" },
+    { name: "Press de Hombro de Pie con Peso y Disco", video: "https://vimeo.com/1104264607" },
+    { name: "Remo Vertical con Barra Z (Ez Bar)", video: "https://vimeo.com/1104264539" },
+    { name: "Remo Vertical con Mancuerna", video: "https://vimeo.com/1104264490" },
+    { name: "Remo Vertical con Cable y Banda de Resistencia", video: "https://vimeo.com/1104264440" },
+    { name: "Remo Vertical con Barra", video: "https://vimeo.com/1104264374" },
+    { name: "Encogimiento con Barra Hexagonal (Trap Bar Encogimiento)", video: "https://vimeo.com/1104264326" },
+    { name: "Apertura Dividida en Suspension Trainer con Agarre", video: "https://vimeo.com/1104264272" },
+    { name: "Remo de Deltoides Posterior en Suspension Trainer con Agarre", video: "https://vimeo.com/1104264156" },
+    { name: "Elevación en Y de Pie", video: "https://vimeo.com/1104263878" },
+    { name: "Nadador de Pie (Standing Swimmer)", video: "https://vimeo.com/1104263380" },
+    { name: "Press de Hombro de Pie con Mancuerna", video: "https://vimeo.com/1104263346" },
+    { name: "Estiramiento Inverso de Hombro de Pie", video: "https://vimeo.com/1104263301" },
+    { name: "Estiramiento de Hombro por Encima de la Mano de Pie", video: "https://vimeo.com/1104263272" },
+    { name: "Elevación Frontal de Pie con Mancuerna", video: "https://vimeo.com/1104263236" },
+    { name: "Press de Hombro Alterno de Pie con Mancuerna", video: "https://vimeo.com/1104263194" },
+    { name: "Press Arnold de Pie con Mancuerna", video: "https://vimeo.com/1104263153" },
+    { name: "Press de Hombro en Máquina Smith", video: "https://vimeo.com/1104263088" },
+    { name: "Elevación Lateral con Banda de Resistencia", video: "https://vimeo.com/1104263044" },
+    { name: "Extensión de Hombro", video: "https://vimeo.com/1104263000" },
+    { name: "Círculo de Hombro", video: "https://vimeo.com/1104262945" },
+    { name: "Abducción de Hombro", video: "https://vimeo.com/1104262905" },
+    { name: "Press de Hombro Sentado con Barra", video: "https://vimeo.com/1104262852" },
+    { name: "Estiramiento de Flexor Depresor Retractor de Hombro Sentado", video: "https://vimeo.com/1104262818" },
+    { name: "Apertura de Deltoides Posterior Sentado con Mancuerna", video: "https://vimeo.com/1104262767" },
+    { name: "Press de Hombro a Un Brazo Sentado con Mancuerna", video: "https://vimeo.com/1104262726" },
+    { name: "Apertura Inversa en Máquina", video: "https://vimeo.com/1104262679" },
+    { name: "Jalón a la Cara con Bandas de Resistencia (Facepull)", video: "https://vimeo.com/1104262646" },
+    { name: "Elevaciones Frontales Prono con Mancuerna en Banco", video: "https://vimeo.com/1104262430" },
+    { name: "Elevaciones Frontales Prono con Barra en Banco", video: "https://vimeo.com/1104262375" },
+    { name: "Elevación Frontal con Disco", video: "https://vimeo.com/1104262344" },
+    { name: "Apertura Inversa en Plancha con Botella", video: "https://vimeo.com/1104262260" },
+    { name: "Rotación de Palma Arriba a Palma Abajo", video: "https://vimeo.com/1104262210" },
+    { name: "Aplaudo por Encima de la Mano (Overhand Clap)", video: "https://vimeo.com/1104257927" },
+    { name: "Apertura Inversa a Un Brazo con Mancuerna", video: "https://vimeo.com/1104257887" },
+    { name: "Press Militar con Peso Corporal", video: "https://vimeo.com/1104257856" },
+    { name: "Elevación Lateral en Máquina", video: "https://vimeo.com/1104257835" },
+    { name: "Elevaciones Laterales Tumbado con Peso Corporal", video: "https://vimeo.com/1104257802" },
+    { name: "Estiramiento de Rotación Interna en Banco Tumbado", video: "https://vimeo.com/1104257761" },
+    { name: "Aperturas por Encima de la Cabeza con Cable Bajo", video: "https://vimeo.com/1104257684" },
+    { name: "Elevación Lateral con Mancuerna Inclinado", video: "https://vimeo.com/1104257653" },
+    { name: "Elevaciones Laterales en Máquina de Cable", video: "https://vimeo.com/1104257590" },
+    { name: "Elevaciones Laterales con Mancuerna", video: "https://vimeo.com/1104257529" },
+    { name: "Elevaciones Laterales con Mancuerna Sentado con Balanceo", video: "https://vimeo.com/1104257496" },
+    { name: "Elevación Lateral a Press de Hombro con Banda de Resistencia y Cable", video: "https://vimeo.com/1104257452" },
+    { name: "Press de Hombro Iso Lateral a Un Brazo", video: "https://vimeo.com/1104257126" },
+    { name: "Press de Hombro Iso Lateral a Ambos Brazos", video: "https://vimeo.com/1104257100" },
+    { name: "Press de Hombro Iso Lateral Brazos Alternos", video: "https://vimeo.com/1104257010" },
+    { name: "Elevaciones Laterales Inclinadas con Mancuerna", video: "https://vimeo.com/1104256954" },
+    { name: "Flexiones de Pinos en Silla (Handstand Push On Chair)", video: "https://vimeo.com/1104256878" },
+    { name: "Elevación Frontal con Bandas de Resistencia", video: "https://vimeo.com/1104256111" },
+    { name: "Press Antigravedad con Barra Z (Ez Bar)", video: "https://vimeo.com/1104256089" },
+    { name: "Elevación Frontal de Pie con Barra Z (Ez Bar)", video: "https://vimeo.com/1104256071" },
+    { name: "Press de Hombro Sentado Agarre Cerrado con Barra Z (Ez Bar)", video: "https://vimeo.com/1104256032" },
+    { name: "Press W con Mancuerna", video: "https://vimeo.com/1104255932" },
+    { name: "Rotación Externa de Hombro Vertical con Mancuerna", video: "https://vimeo.com/1104255906" },
+    { name: "Rotación Externa de Hombro Vertical con Mancuerna (2)", video: "https://vimeo.com/1104255881" },
+    { name: "Press de Pie con Palmas Hacia Adentro con Mancuerna", video: "https://vimeo.com/1104255861" },
+    { name: "Press de Pie por Encima de la Cabeza con Mancuerna", video: "https://vimeo.com/1104255835" },
+    { name: "Elevación Frontal de Pie con Mancuerna Por Encima de la Cabeza", video: "https://vimeo.com/1104255818" },
+    { name: "Curl de Pie con Mancuerna a Press Arnold", video: "https://vimeo.com/1104255789" },
+    { name: "Press de Hombro de Pie Detrás de la Espalda con Mancuerna", video: "https://vimeo.com/1104255760" },
+    { name: "Elevaciones Frontales Verticales Alternas de Pie con Mancuerna", video: "https://vimeo.com/1104255708" },
+    { name: "Elevación Alterna de Pie con Mancuerna", video: "https://vimeo.com/1104255680" },
+    { name: "Press por Encima de la Cabeza Alterno de Pie con Mancuerna", video: "https://vimeo.com/1104255643" },
+    { name: "Remo Vertical a Un Brazo con Mancuerna", video: "https://vimeo.com/1104255571" },
+    { name: "Elevación Frontal a Un Brazo con Mancuerna Agarre Inferior", video: "https://vimeo.com/1104255537" },
+    { name: "Encogimiento Silverback con Mancuerna", video: "https://vimeo.com/1104255470" },
+    { name: "Elevación Lateral Tumbado de Lado a Una Mano con Mancuerna", video: "https://vimeo.com/1104255436" },
+    { name: "Encogimientos con Mancuerna", video: "https://vimeo.com/1104255392" },
+    { name: "Extensión de Hombro con Mancuerna", video: "https://vimeo.com/1104255306" },
+    { name: "Press de Hombro Sentado con Mancuerna", video: "https://vimeo.com/1104255254" },
+    { name: "Press de Hombro Sentado con Mancuerna Agarre Paralelo", video: "https://vimeo.com/1104255182" },
+    { name: "Press Sentado Inverso Agarre Cerrado con Mancuerna", video: "https://vimeo.com/1104254710" },
+    { name: "Elevación Lateral Sentado con Mancuerna", video: "https://vimeo.com/1104254639" },
+    { name: "Elevación Frontal Sentado con Mancuerna", "video": "https://vimeo.com/1104254611" },
+    { name: "Press de Hombro Alterno Sentado con Mancuerna", "video": "https://vimeo.com/1104254574" },
+    { name: "Press Alterno Sentado con Mancuerna", "video": "https://vimeo.com/1104254535" },
+    { name: "Elevación Frontal Alterna Sentado con Mancuerna", "video": "https://vimeo.com/1104254495" },
+    { name: "Press Scott con Mancuerna", "video": "https://vimeo.com/1104254464" },
+    { name: "Press Scott con Mancuerna (360 Grados)", "video": "https://vimeo.com/1104254424" },
+    { name: "Apertura Inversa con Mancuerna", "video": "https://vimeo.com/1104254402" },
+    { name: "Encogimientos Traseros Completos con Mancuerna", "video": "https://vimeo.com/1104254350" },
+    { name: "Elevación Lateral Trasera con Mancuerna", "video": "https://vimeo.com/1104254375" },
+    { name: "Remo de Deltoides Posterior con Mancuerna", "video": "https://vimeo.com/1104254330" },
+    { name: "Press de Empuje (Push Press) con Mancuerna", "video": "https://vimeo.com/1104254309" },
+    { name: "Press de Hombro a Un Brazo con Mancuerna (Versión 2)", "video": "https://vimeo.com/1104254213" },
+    { name: "Apertura Baja a Un Brazo con Mancuerna", "video": "https://vimeo.com/1104254186" },
+    { name: "Elevación Lateral a Un Brazo con Mancuerna", "video": "https://vimeo.com/1104254160" },
+    { name: "Elevación Frontal a Un Brazo con Mancuerna", "video": "https://vimeo.com/1104254135" },
+    { name: "Elevación Lateral Trasera Tumbado con Mancuerna", "video": "https://vimeo.com/1104254109" },
+    { name: "Remo de Deltoides Posterior Tumbado con Mancuerna", "video": "https://vimeo.com/1104254074" },
+    { name: "Elevación Lateral Trasera a Un Brazo Tumbado con Mancuerna", "video": "https://vimeo.com/1104254044" },
+    { name: "Apertura con Mancuerna Inclinado", "video": "https://vimeo.com/1104253984" },
+    { name: "Encogimiento Silverback Tumbado con Mancuerna", "video": "https://vimeo.com/1104253894" },
+    { name: "Elevación Lateral a Frontal con Mancuerna", "video": "https://vimeo.com/1103852312" },
+    { name: "Encogimiento Inclinado con Mancuerna", "video": "https://vimeo.com/1103852254" },
+    { name: "Elevación Lateral Trasera Inclinada con Mancuerna", "video": "https://vimeo.com/1103852231" },
+    { name: "Elevación Lateral a Un Brazo Inclinado con Mancuerna", "video": "https://vimeo.com/1103852202" },
+    { name: "Press de Hombro Martillo Inclinado con Mancuerna", "video": "https://vimeo.com/1103852133" },
+    { name: "Elevación Frontal Inclinada con Mancuerna", "video": "https://vimeo.com/1103852094" },
+    { name: "Breeding Inclinado con Mancuerna (Ejecución específica)", "video": "https://vimeo.com/1103852069" },
+    { name: "Elevación Frontal con Mancuerna", "video": "https://vimeo.com/1103851995" },
+    { name: "Press de Hombro Tumbado Boca Abajo con Mancuerna", "video": "https://vimeo.com/1103851938" },
+    { name: "Press de Hombro Tumbado Boca Abajo con Mancuerna (2)", "video": "https://vimeo.com/1103851905" },
+    { name: "Rotación Externa con Mancuerna", "video": "https://vimeo.com/1103851876" },
+    { name: "Rotación Externa con Mancuerna (2)", "video": "https://vimeo.com/1103851827" },
+    { name: "Encogimiento Declinado con Mancuerna", "video": "https://vimeo.com/1103851808" },
+    { name: "Press Cubano con Mancuerna (Versión 2)", "video": "https://vimeo.com/1103851783" },
+    { name: "Elevación en Y con Soporte en el Pecho con Mancuerna", "video": "https://vimeo.com/1103851678" },
+    { name: "Elevaciones Laterales con Soporte en el Pecho con Mancuerna", "video": "https://vimeo.com/1103851649" },
+    { name: "Curl de Bíceps a Press de Hombro con Mancuerna", "video": "https://vimeo.com/1103851575" },
+    { name: "Jalón a la Cara Inclinado hacia Adelante con Mancuerna", "video": "https://vimeo.com/1103851556" },
+    { name: "Elevación Lateral con Brazo Doblado con Mancuerna", "video": "https://vimeo.com/1103851521" },
+    { name: "Press Sentado en Banco con Mancuerna", "video": "https://vimeo.com/1103851477" },
+    { name: "Alrededor del Mundo con Mancuerna (Around The World)", "video": "https://vimeo.com/1103851425" },
+    { name: "Press Arnold Sentado con Mancuerna", "video": "https://vimeo.com/1103823914" },
+    { name: "Press Arnold con Mancuerna (Versión 2)", "video": "https://vimeo.com/1103823859" },
+    { name: "Remo de Axila con Mancuerna", "video": "https://vimeo.com/1103823825" },
+    { name: "Press Arnold Alterno con Mancuerna", "video": "https://vimeo.com/1103823745" },
+    { name: "Press Lateral Alterno con Mancuerna", "video": "https://vimeo.com/1103823700" },
+    { name: "Press de Hombro Alterno con Mancuerna", "video": "https://vimeo.com/1103823667" },
+    { name: "Elevación en Y con Cable", "video": "https://vimeo.com/1103823568" },
+    { name: "Remo Vertical con Cable y Barra Recta", "video": "https://vimeo.com/1103823520" },
+    { name: "Remo Vertical con Cable y Barra Z (Ez Bar)", "video": "https://vimeo.com/1103823443" },
+    { name: "Elevación Lateral Trasera Sentada con Cable", "video": "https://vimeo.com/1103823369" },
+    { name: "Apertura Inversa con Cable en Crossover", "video": "https://vimeo.com/1103823314" },
+    { name: "Tirón Trasero con Cable Brazo Doblado", "video": "https://vimeo.com/1103823279" },
+    { name: "Apertura de Deltoides Posterior con Cable", "video": "https://vimeo.com/1103823231" },
+    { name: "Elevación Frontal a Un Brazo con Cable", "video": "https://vimeo.com/1103823203" },
+    { name: "Elevación Lateral Inclinado con Cable", "video": "https://vimeo.com/1103823182" },
+    { name: "Elevaciones Laterales con Cable", "video": "https://vimeo.com/1103823154" },
+    { name: "Elevaciones Frontales con Cable y Barra Recta", "video": "https://vimeo.com/1103823085" },
+    { name: "Elevación Lateral a Un Brazo Inclinado con Cable", "video": "https://vimeo.com/1103823049" },
+    { name: "Encogimiento a 30 Grados con Cable", "video": "https://vimeo.com/1103822964" },
+    { name: "Apertura de Deltoides Posterior Inclinado con Banda de Resistencia", video: "https://vimeo.com/1103822420" },
+    { name: "Apertura de Deltoides Posterior Inclinado con Mancuerna", "video": "https://vimeo.com/1103822348" },
+    { name: "Press Detrás del Cuello con Cable y Banda de Resistencia", "video": "https://vimeo.com/1103822305" },
+    { name: "Press Z con Barra (Barbell Z Press)", "video": "https://vimeo.com/1103822214" },
+    { name: "Encogimiento Ancho con Barra", "video": "https://vimeo.com/1103822160" },
+    { name: "Press Militar de Pie con Barra Agarre Ancho", "video": "https://vimeo.com/1103822121" },
+    { name: "Press de Hombro de Pie con Barra", "video": "https://vimeo.com/1103822086" },
+    { name: "Press Militar de Pie con Barra", "video": "https://vimeo.com/1103822062" },
+    { name: "Press Militar de Pie con Barra Agarre Cerrado", "video": "https://vimeo.com/1103822027" },
+    { name: "Encogimiento Silverback con Barra", "video": "https://vimeo.com/1103821958" },
+    { name: "Encogimientos con Barra", "video": "https://vimeo.com/1103821899" },
+    { name: "Press por Encima de la Cabeza Sentado con Barra", "video": "https://vimeo.com/1103821876" },
+    { name: "Press Militar Sentado con Barra", "video": "https://vimeo.com/1103821817" },
+    { name: "Press Militar Detrás del Cuello Sentado con Barra", "video": "https://vimeo.com/1103821780" },
+    { name: "Elevación de Deltoides Posterior con Barra", "video": "https://vimeo.com/1103821731" },
+    { name: "Encogimiento por Encima de la Cabeza con Barra", "video": "https://vimeo.com/1103821703" },
+    { name: "Elevación Frontal con Barra", "video": "https://vimeo.com/1103821600" },
+    { name: "Press de Empuje Detrás del Cuello con Barra", "video": "https://vimeo.com/1103821418" },
+    { name: "Encogimientos Anchos Traseros con Barra", "video": "https://vimeo.com/1103821377" },
+    { name: "Elevación con Revés de la Mano (Backhand Elevación)", "video": "https://vimeo.com/1103809466" },
+    { name: "Press Arnold con Mancuerna", "video": "https://vimeo.com/1103809398" },
+    { name: "Press Arnold con Cable y Banda de Resistencia de Pie", "video": "https://vimeo.com/1103809326" },
+    { name: "Estiramiento de Flexor de Hombro con Brazos Detrás de la Espalda", "video": "https://vimeo.com/1103809291" },
+    { name: "Balanceo de Brazo de Lado a Lado", "video": "https://vimeo.com/1103809182" },
+    { name: "Círculos de Brazo Hacia Atrás", "video": "https://vimeo.com/1103809135" },
+    { name: "Círculo de Brazo", "video": "https://vimeo.com/1103809056" }
+  ],
+  pecho: [
+    { name: "Elevación de Gemelo con Aplauso (Calf Elevación Clap)", video: "https://vimeo.com/1102790699" },
+    { name: "Flexiones de Brazos Amplias (Wide Flexión De Brazoss)", video: "https://vimeo.com/1102783002" },
+    { name: "Press Svend en Banco Inclinado", video: "https://vimeo.com/1102782985" },
+    { name: "Press Svend en Banco Declinado", video: "https://vimeo.com/1102782946" },
+    { name: "Press Svend en Banco Plano", video: "https://vimeo.com/1102782920" },
+    { name: "Flexión Inversa en Suspension Trainer con Agarre", video: "https://vimeo.com/1102782885" },
+    { name: "Flexión a Plancha Lateral en Suspension Trainer con Agarre", video: "https://vimeo.com/1102782852" },
+    { name: "Flexión Declinada en Suspension Trainer con Agarre", video: "https://vimeo.com/1102782833" },
+    { name: "Apertura de Pecho en Suspension Trainer con Agarre", video: "https://vimeo.com/1102782802" },
+    { name: "Press en Máquina Smith Inclinado", video: "https://vimeo.com/1102782777" },
+    { name: "Press en Máquina Smith Plano", video: "https://vimeo.com/1102782767" },
+    { name: "Press en Máquina Smith Declinado", video: "https://vimeo.com/1102782728" },
+    { name: "Flexión de Lado a Lado", video: "https://vimeo.com/1102782494" },
+    { name: "Flexiones de Brazos (Peso Corporal)", video: "https://vimeo.com/1102782428" },
+    { name: "Flexión Plus", video: "https://vimeo.com/1102782413" },
+    { name: "Flexión y Rotación", video: "https://vimeo.com/1102782388" },
+    { name: "Máquina de Apertura Pec Deck", video: "https://vimeo.com/1102782341" },
+    { name: "Flexión Normal", video: "https://vimeo.com/1102782323" },
+    { name: "Apertura en Máquina", video: "https://vimeo.com/1102782295" },
+    { name: "Press de Pecho en Máquina Inclinado", video: "https://vimeo.com/1102782262" },
+    { name: "Press de Pecho en Máquina Declinado", video: "https://vimeo.com/1102782234" },
+    { name: "Pullover Tumbado con Cable y Banda de Resistencia", video: "https://vimeo.com/1102782201" },
+    { name: "Press de Pecho con Landmine", video: "https://vimeo.com/1102782167" },
+    { name: "Flexión Inclinada (en Cajón)", video: "https://vimeo.com/1102782158" },
+    { name: "Apertura con Cable en Banco Inclinado", video: "https://vimeo.com/1102782148" },
+    { name: "Press de Pecho Iso-Lateral en Combinación de Placa Cargada Martillo Strength - Brazo Único", video: "https://vimeo.com/1102782129" },
+    { name: "Press de Pecho Iso-Lateral en Combinación de Placa Cargada Martillo Strength - Brazos Alternos", video: "https://vimeo.com/1102782104" },
+    { name: "Press de Pecho Iso-Lateral en Combinación de Placa Cargada Martillo Strength", video: "https://vimeo.com/1102782087" },
+    { name: "Press Declinado Iso-Lateral MTS Martillo Strength Brazo Único", video: "https://vimeo.com/1102782033" },
+    { name: "Press Declinado Iso-Lateral MTS Martillo Strength Ambos Brazos", video: "https://vimeo.com/1102782013" },
+    { name: "Press Declinado Iso-Lateral MTS Martillo Strength Brazo Único (2)", video: "https://vimeo.com/1102781541" },
+    { name: "Press Declinado Iso-Lateral MTS Martillo Strength Ambos Brazos (2)", video: "https://vimeo.com/1102781525" },
+    { name: "Press Declinado Iso-Lateral MTS Martillo Strength Brazos Alternos", video: "https://vimeo.com/1102781492" },
+    { name: "Flexión de Plancha Completa (Full Planche Push-Up)", video: "https://vimeo.com/1102781476" },
+    { name: "Press de Suelo con Cable y Banda de Resistencia", video: "https://vimeo.com/1102781456" },
+    { name: "Apertura con Cable en Banco Plano", video: "https://vimeo.com/1102781430" },
+    { name: "Flexiones Explosivas", video: "https://vimeo.com/1102781409" },
+    { name: "Press Svend con Mancuerna", video: "https://vimeo.com/1102781364" },
+    { name: "Elevación Cruzada a Un Brazo de Pie con Mancuerna", video: "https://vimeo.com/1102781356" },
+    { name: "Press de Suelo a Un Brazo con Mancuerna", video: "https://vimeo.com/1102781341" },
+    { name: "Press de Suelo a Un Brazo con Mancuerna desde Codo Cerrado", video: "https://vimeo.com/1102781331" },
+    { name: "Press de Banca con Agarre Ancho a Un Brazo con Mancuerna", video: "https://vimeo.com/1102781325" },
+    { name: "Apertura con Giro Inclinado con Mancuerna", video: "https://vimeo.com/1102780861" },
+    { name: "Press Svend con Agarre Cerrado Inclinado con Mancuerna", video: "https://vimeo.com/1102780846" },
+    { name: "Press de Presión (Squeeze Press) Inclinado con Mancuerna", video: "https://vimeo.com/1102780839" },
+    { name: "Press con Palmas Hacia Atrás Inclinado con Mancuerna", video: "https://vimeo.com/1102780823" },
+    { name: "Press a Un Brazo Inclinado con Mancuerna", video: "https://vimeo.com/1102780810" },
+    { name: "Apertura Inclinada con Mancuerna", video: "https://vimeo.com/1102780795" },
+    { name: "Apertura Inclinada con Mancuerna en Fitball", video: "https://vimeo.com/1102780784" },
+    { name: "Press de Banca Inclinado con Mancuerna", video: "https://vimeo.com/1102780770" },
+    { name: "Press Alterno Inclinado con Mancuerna", video: "https://vimeo.com/1102780758" },
+    { name: "Press Hex con Mancuerna (Mujer)", video: "https://vimeo.com/1102780736" },
+    { name: "Apertura con Mancuerna en Banco Inclinado (2)", video: "https://vimeo.com/1102780718" },
+    { name: "Apertura con Mancuerna en Banco Plano", video: "https://vimeo.com/1102780676" },
+    { name: "Apertura con Mancuerna en Banco Plano Lento", video: "https://vimeo.com/1102780665" },
+    { name: "Apertura con Giro Declinado con Mancuerna", video: "https://vimeo.com/1102780630" },
+    { name: "Press Martillo a Un Brazo Declinado con Mancuerna", video: "https://vimeo.com/1102780617" },
+    { name: "Press Martillo Declinado con Mancuerna", video: "https://vimeo.com/1102780606" },
+    { name: "Apertura Declinada con Mancuerna", video: "https://vimeo.com/1102780592" },
+    { name: "Press Agarre Neutral Cerrado Declinado con Mancuerna (Mujer)", video: "https://vimeo.com/1102780576" },
+    { name: "Press de Banca Declinado con Mancuerna", video: "https://vimeo.com/1102780542" },
+    { name: "Press de Banca Alterno Declinado con Mancuerna", video: "https://vimeo.com/1102780524" },
+    { name: "Press de Pecho con Mancuerna en Banco Inclinado", video: "https://vimeo.com/1102780487" },
+    { name: "Press de Pecho con Mancuerna Plano", video: "https://vimeo.com/1102780472" },
+    { name: "Press de Pecho con Mancuerna Declinado", video: "https://vimeo.com/1102780446" },
+    { name: "Press de Banca con Mancuerna", video: "https://vimeo.com/1102780433" },
+    { name: "Pullover Alrededor del Mundo con Mancuerna", video: "https://vimeo.com/1102780419" },
+    { name: "Press de Banca Alterno con Mancuerna (Inicio Alto)", video: "https://vimeo.com/1102780227" },
+    { name: "Flexión Profunda", video: "https://vimeo.com/1102780211" },
+    { name: "Flexión Declinada", video: "https://vimeo.com/1102780200" },
+    { name: "Flexión Declinada de Rodillas", video: "https://vimeo.com/1102780176" },
+    { name: "Flexión Declinada de Rodillas en Cajón", video: "https://vimeo.com/1102780155" },
+    { name: "Flexión de Agarre Cerrado", video: "https://vimeo.com/1102780144" },
+    { name: "Flexiones de Reloj (Clock Push-Ups)", video: "https://vimeo.com/1102780112" },
+    { name: "Escalador Apoyado en Taburete Acolchado", video: "https://vimeo.com/1102780087" },
+    { name: "Flexiones con Aplauso", video: "https://vimeo.com/1102780077" },
+    { name: "Flexión con Toque de Pecho", video: "https://vimeo.com/1102780064" },
+    { name: "Máquina de Press de Pecho", video: "https://vimeo.com/1102780038" },
+    { name: "Press de Pecho Bajo a Alto con Banda de Resistencia", video: "https://vimeo.com/1102780011" },
+    { name: "Press de Pecho Alto a Bajo con Cable y Banda de Resistencia", video: "https://vimeo.com/1102779993" },
+    { name: "Press de Pecho Frontal con Banda de Resistencia", video: "https://vimeo.com/1102779968" },
+    { name: "Apertura de Pecho Bajo a Alto con Banda de Resistencia", video: "https://vimeo.com/1102779933" },
+    { name: "Apertura de Pecho Alto a Bajo con Banda de Resistencia", video: "https://vimeo.com/1102779912" },
+    { name: "Fondos de Pecho (Chest Fondo)", video: "https://vimeo.com/1102779896" },
+    { name: "Fondos de Pecho con Pausa (Peso Corporal)", video: "https://vimeo.com/1102779875" },
+    { name: "Fondos de Pecho con Peso Lento", video: "https://vimeo.com/1102779863" },
+    { name: "Fondos de Pecho con Peso", video: "https://vimeo.com/1102779845" },
+    { name: "Fondos de Pecho en Banco", video: "https://vimeo.com/1102779833" },
+    { name: "Fondos de Pecho en Máquina", video: "https://vimeo.com/1102779815" },
+    { name: "Fondos de Pecho (en Estación de Fondos)", video: "https://vimeo.com/1102779800" },
+    { name: "Press de Banca de Pecho Postura Correcta", video: "https://vimeo.com/1102779785" },
+    { name: "Crossover de Pecho Superior con Cable", video: "https://vimeo.com/1102779770" },
+    { name: "Crossovers de Pie Recto con Cable", video: "https://vimeo.com/1102779753" },
+    { name: "Apertura de Pecho a Un Brazo Inclinado con Cable", video: "https://vimeo.com/1102777161" },
+    { name: "Apertura Media con Cable", video: "https://vimeo.com/1102777142" },
+    { name: "Máquina de Cable Bajo a Alto", video: "https://vimeo.com/1102777112" },
+    { name: "Máquina de Cable Alto a Bajo", video: "https://vimeo.com/1102777095" },
+    { name: "Apertura Tumbada con Cable", video: "https://vimeo.com/1102777079" },
+    { name: "Apertura Baja con Cable", video: "https://vimeo.com/1102777061" },
+    { name: "Press Palloff de Core con Cable", video: "https://vimeo.com/1102777029" },
+    { name: "Press de Apertura en Banco con Cable", video: "https://vimeo.com/1102777018" },
+    { name: "Press Svend con Peso Corporal", video: "https://vimeo.com/1102777004" },
+    { name: "Apertura de Pie con Peso Corporal", video: "https://vimeo.com/1102776989" },
+    { name: "Press de Banca Ancho con Barra", video: "https://vimeo.com/1102776975" },
+    { name: "Press Spoto con Barra", video: "https://vimeo.com/1102776928" },
+    { name: "Press de Pecho Smith con Barra (Mujer)", video: "https://vimeo.com/1102776908" },
+    { name: "Press de Banca con Barra Agarre Inverso", video: "https://vimeo.com/1102776885" },
+    { name: "Press de Banca con Barra Agarre Cerrado Inverso", video: "https://vimeo.com/1102776870" },
+    { name: "Pullover con Barra a Extensión de Tríceps", video: "https://vimeo.com/1102776855" },
+    { name: "Press de Pecho Landmine con Barra", video: "https://vimeo.com/1102776795" },
+    { name: "Press de Banca JM con Barra", video: "https://vimeo.com/1102776785" },
+    { name: "Press de Banca Inclinado con Barra", video: "https://vimeo.com/1102776764" },
+    { name: "Press de Banca Hooklying con Barra (Mujer)", video: "https://vimeo.com/1102776749" },
+    { name: "Press de Pecho de Suelo con Barra", video: "https://vimeo.com/1102776558" },
+    { name: "Press de Banca con Barra Agarre Cerrado", video: "https://vimeo.com/1102776549" },
+    { name: "Press de Banca con Barra (3)", video: "https://vimeo.com/1102776516" },
+    { name: "Press de Banca con Barra Inclinado (2)", video: "https://vimeo.com/1102776490" },
+    { name: "Press de Banca con Barra Declinado (2)", video: "https://vimeo.com/1102776468" },
+    { name: "Press de Banca con Barra (4)", video: "https://vimeo.com/1102776437" },
+    { name: "Apertura de Pectoral a Un Brazo con Banda", video: "https://vimeo.com/1102776418" },
+    { name: "Flexión con Banda (Mujer)", video: "https://vimeo.com/1102776404" },
+    { name: "Press Pallof con Banda", video: "https://vimeo.com/1102776367" },
+    { name: "Press de Pecho Bajo con Banda (Mujer)", video: "https://vimeo.com/1102776356" },
+    { name: "Apertura de Pecho Bajo con Banda (Mujer)", video: "https://vimeo.com/1102776343" },
+    { name: "Press de Pecho Alterno Bajo con Banda (Mujer)", video: "https://vimeo.com/1102776335" },
+    { name: "Press de Palmas Hacia Atrás Inclinado con Banda (Mujer)", video: "https://vimeo.com/1102776321" },
+    { name: "Apertura Alta con Banda (Mujer)", video: "https://vimeo.com/1102776280" },
+    { name: "Press de Banca con Banda (Mujer)", video: "https://vimeo.com/1102776242" }
+  ],
+  pierna: [
+    { name: "Sentadilla en Pared con Pausa (Peso Corporal)", video: "https://vimeo.com/1103664049" },
+    { name: "Sentadilla en Pared (Peso Corporal)", video: "https://vimeo.com/1103664035/85e3fb4485" },
+    { name: "Sentadilla Estática en Pared (Wall Sit)", video: "https://vimeo.com/1103664021" },
+    { name: "Curl de Cadera y Pierna Recta en Suspension Trainer con Agarre", video: "https://vimeo.com/1103664002" },
+    { name: "Sentadilla Dividida en Suspension Trainer con Agarre", video: "https://vimeo.com/1103663982" },
+    { name: "Sentadilla Lateral en Suspension Trainer con Agarre", video: "https://vimeo.com/1103663965" },
+    { name: "Curl de Pierna en Suspension Trainer con Agarre", video: "https://vimeo.com/1103663959" },
+    { name: "Puente de Cadera en Suspension Trainer", video: "https://vimeo.com/1103663918" },
+    { name: "Sentadilla Sumo sobre Hombro con Banda de Resistencia", video: "https://vimeo.com/1103663899" },
+    { name: "Sentadilla Sumo entre Piernas con Banda de Resistencia", video: "https://vimeo.com/1103663877" },
+    { name: "Elevaciones de Pierna Lateral de Pie", video: "https://vimeo.com/1103663829" },
+    { name: "Elevaciones de Gemelo de Pie en Máquina Smith", video: "https://vimeo.com/1103663811" },
+    { name: "Elevación de Gemelo de Pie con Banda de Resistencia", video: "https://vimeo.com/1103663781" },
+    { name: "Elevación de Gemelo en Máquina Smith", video: "https://vimeo.com/1103663752" },
+    { name: "Sentadilla Dividida Búlgara en Máquina Smith", video: "https://vimeo.com/1103663723" },
+    { name: "Peso Muerto Rumano a Una Pierna con Cable Derecho y Banda de Resistencia", video: "https://vimeo.com/1103663696" },
+    { name: "Peso Muerto Rumano a Una Pierna con Mancuerna", video: "https://vimeo.com/1103663665" },
+    { name: "Press de Pierna en Máquina a 45 Grados Inclinado a Una Pierna", video: "https://vimeo.com/1103663630" },
+    { name: "Elevación de Gemelo a Una Pierna en Máquina de Press de Pierna", video: "https://vimeo.com/1103663608" },
+    { name: "Elevación de Pierna Tumbado de Lado (Derecha)", video: "https://vimeo.com/1103663588" },
+    { name: "Zancadas Laterales (Peso Corporal)", video: "https://vimeo.com/1103663553" },
+    { name: "Máquina de Aductor de Cadera Sentado", video: "https://vimeo.com/1103663544" },
+    { name: "Extensión de Pierna Sentado (Ambas Piernas)", video: "https://vimeo.com/1103663502" },
+    { name: "Extensión de Pierna Sentado (Piernas Alternas)", video: "https://vimeo.com/1103660608" },
+    { name: "Extensión de Pierna Sentado a Una Pierna", video: "https://vimeo.com/1103660579" },
+    { name: "Curl de Pierna Sentado en Máquina", video: "https://vimeo.com/1103660552" },
+    { name: "Máquina de Abductor de Cadera Sentado", video: "https://vimeo.com/1103660534" },
+    { name: "Elevaciones de Gemelo Sentado con Mancuerna en Rodilla", video: "https://vimeo.com/1103660505" },
+    { name: "Máquina de Gemelo Sentado", video: "https://vimeo.com/1103660480" },
+    { name: "Zancada Inversa (Izquierda) con Banda de Resistencia", video: "https://vimeo.com/1103660460" },
+    { name: "Abducción de Cadera de Pie con Banda de Resistencia", video: "https://vimeo.com/1103660434" },
+    { name: "Abducción de Cadera de Equilibrio de Pie con Banda de Resistencia", video: "https://vimeo.com/1103660411" },
+    { name: "Patada de Glúteo de Equilibrio de Pie con Banda de Resistencia", video: "https://vimeo.com/1103660385" },
+    { name: "Patada de Glúteo de Equilibrio de Pie con Banda de Resistencia (Versión 2)", video: "https://vimeo.com/1103660355" },
+    { name: "Sentadilla con Banda de Resistencia", video: "https://vimeo.com/1103660330" },
+    { name: "Salto de Sentadilla con Banda de Resistencia", video: "https://vimeo.com/1103660302" },
+    { name: "Elevación de Glúteo en Plancha Lateral con Banda de Resistencia", video: "https://vimeo.com/1103660277" },
+    { name: "Abducción de Cadera Sentado con Banda de Resistencia (Mujer)", video: "https://vimeo.com/1103660266" },
+    { name: "Abducción de Rodilla Doblada Sentado con Banda de Resistencia", video: "https://vimeo.com/1103660231" },
+    { name: "Hiperextensión Inversa con Banda de Resistencia y Fitball en Banco Plano", video: "https://vimeo.com/1103660201" },
+    { name: "Patada a Una Pierna con Banda de Resistencia (Posición Doblada)", video: "https://vimeo.com/1103658808" },
+    { name: "Puente de Glúteo a Una Pierna con Banda de Resistencia", video: "https://vimeo.com/1103658777" },
+    { name: "Elevación de Pierna Tumbado con Banda de Resistencia", video: "https://vimeo.com/1103658745" },
+    { name: "Abducción Tumbada con Banda de Resistencia", video: "https://vimeo.com/1103658696" },
+    { name: "Patada de Pierna con Banda de Resistencia", video: "https://vimeo.com/1103658665" },
+    { name: "Curl de Pierna con Banda de Resistencia", video: "https://vimeo.com/1103658630" },
+    { name: "Medio Círculo de Pierna de Rodillas con Banda de Resistencia", video: "https://vimeo.com/1103658623" },
+    { name: "Medio Círculo de Pierna de Rodillas en Banco con Banda de Resistencia", video: "https://vimeo.com/1103658600" },
+    { name: "Empuje de Cadera de Rodillas con Banda de Resistencia", video: "https://vimeo.com/1103658577" },
+    { name: "Empuje de Cadera con Banda de Resistencia (Versión 2)", video: "https://vimeo.com/1103658552" },
+    { name: "Almeja (Clam) con Banda de Resistencia", video: "https://vimeo.com/1103658521" },
+    { name: "Press de Gemelo Sentado en Silla con Banda de Resistencia", video: "https://vimeo.com/1103658493" },
+    { name: "Patada de Pierna Doblada (Arrodillado) con Banda de Resistencia", video: "https://vimeo.com/1103658459" },
+    { name: "Extensión de Glúteo Multi Cadera", video: "https://vimeo.com/1103658410" },
+    { name: "Aducción Multi Cadera", video: "https://vimeo.com/1103541574" },
+    { name: "Curl de Pierna Arrodillado Iso-Lateral MTS", video: "https://vimeo.com/1103541461" },
+    { name: "Curl de Pierna Tumbado en Máquina", video: "https://vimeo.com/1103541425" },
+    { name: "Zancadas Misma Pierna Vista Lateral (Peso Corporal)", video: "https://vimeo.com/1103541377" },
+    { name: "Zancadas Pierna Alterna con Pausa (Peso Corporal)", video: "https://vimeo.com/1103541338" },
+    { name: "Zancada con Rotación Izquierda y Derecha (Peso Corporal)", video: "https://vimeo.com/1103541179" },
+    { name: "Zancada Inversa con Banda de Resistencia", video: "https://vimeo.com/1103541144" },
+    { name: "Pulsos de Zancada (Peso Corporal)", video: "https://vimeo.com/1103541106" },
+    { name: "Zancada con Patada Frontal", video: "https://vimeo.com/1103541035" },
+    { name: "Extensión de Pierna de Palanca (Lever Pierna Extensión)", video: "https://vimeo.com/1103540989" },
+    { name: "Extensión de Pierna de Palanca (Mujer)", video: "https://vimeo.com/1103541014" },
+    { name: "Press de Pierna Posición Ancha y Alta Vista Trasera", video: "https://vimeo.com/1103540968" },
+    { name: "Press de Pierna Posición Ancha y Alta", video: "https://vimeo.com/1103540914" },
+    { name: "Press de Pierna en Máquina Posición Normal (2)", video: "https://vimeo.com/1103540868" },
+    { name: "Press de Pierna en Máquina Posición Normal", video: "https://vimeo.com/1103540830" },
+    { name: "Press de Pierna en Máquina Posición Cerrada", video: "https://vimeo.com/1103540786" },
+    { name: "Curl de Pierna Arrodillado en Máquina", video: "https://vimeo.com/1103540700" },
+    { name: "Sentadilla Sumo con Kettlebell", video: "https://vimeo.com/1103540666" },
+    { name: "Sentadilla Sumo con Kettlebell en Cajón", video: "https://vimeo.com/1103540638" },
+    { name: "Sentadilla Sumo con Kettlebell (Versión 2)", video: "https://vimeo.com/1103540199" },
+    { name: "Sentadilla de Maleta (Suitcase Sentadilla) con Kettlebell", video: "https://vimeo.com/1103540170" },
+    { name: "Step-Up con Kettlebell", video: "https://vimeo.com/1103540141" },
+    { name: "Sentadillas con Kettlebell", video: "https://vimeo.com/1103540097" },
+    { name: "Sentadilla Dividida con Kettlebell", video: "https://vimeo.com/1103540067" },
+    { name: "Sentadilla Dividida Búlgara con Kettlebell (Vista Lateral Derecha)", video: "https://vimeo.com/1103540035" },
+    { name: "Sentadilla Dividida Búlgara con Kettlebell (Derecha)", video: "https://vimeo.com/1103539985" },
+    { name: "Salto de Sentadilla Dentro y Fuera (Peso Corporal) (2)", video: "https://vimeo.com/1103539905" },
+    { name: "Salto de Sentadilla Dentro y Fuera (Peso Corporal)", video: "https://vimeo.com/1103539853" },
+    { name: "Curl de Pierna Iso-Lateral Martillo Strength - Pierna Única", video: "https://vimeo.com/1103539834" },
+    { name: "Curl de Pierna Iso-Lateral Martillo Strength - Ambas Piernas", video: "https://vimeo.com/1103539780" },
+    { name: "Curl de Pierna Iso-Lateral Martillo Strength - Piernas Alternas", video: "https://vimeo.com/1103539759" },
+    { name: "Máquina de Sentadilla Hack (Mujer)", video: "https://vimeo.com/1103539678" },
+    { name: "Good Mornings", video: "https://vimeo.com/1103539617" },
+    { name: "Sentadillas Cáliz con Kettlebell", video: "https://vimeo.com/1103539568" },
+    { name: "Puente de Glúteo con Abducción (Peso Corporal)", video: "https://vimeo.com/1103539525" },
+    { name: "Sentadillas Frontales con Kettlebell sobre Hombros", video: "https://vimeo.com/1103539476" },
+    { name: "Sentadillas Frontales con Mancuerna sobre Hombros", video: "https://vimeo.com/1103539435" },
+    { name: "Sentadillas Frontales con Mancuerna Baja", video: "https://vimeo.com/1103539370" },
+    { name: "Saltos de Rana (Frog Jumps)", video: "https://vimeo.com/1103539300" },
+    { name: "Círculo de Hidrante de Fuego (Fire Hydrant Circle) (Peso Corporal)", video: "https://vimeo.com/1103539243" },
+    { name: "Hidrante de Fuego (Fire Hydrant) (Peso Corporal)", video: "https://vimeo.com/1102794157" },
+    { name: "Sentadillas con Barra con Pies Juntos", video: "https://vimeo.com/1102794132" },
+    { name: "Elevación de Gemelo de Pie Elevado", video: "https://vimeo.com/1102794073" },
+    { name: "Sentadilla Sissy con Soporte de Mancuerna", video: "https://vimeo.com/1102794060" },
+    { name: "Sentadilla Sumo con Mancuerna sobre Bancos", video: "https://vimeo.com/1102794044v" },
+    { name: "Caminata de Maleta (Suitcase Carry) con Mancuerna", video: "https://vimeo.com/1102794022" },
+    { name: "Peso Muerto Rumano de Pierna Recta con Mancuerna", video: "https://vimeo.com/1102794003" },
+    { name: "Peso Muerto de Pierna Rígida con Mancuerna", video: "https://vimeo.com/1102793990" },
+    { name: "Step-Up con Mancuerna con Elevación de Rodilla", video: "https://vimeo.com/1102793977" },
+    { name: "Step Up en Banco con Mancuerna", video: "https://vimeo.com/1102793964" },
+    { name: "Zancada Estática con Mancuerna", video: "https://vimeo.com/1102793951" },
+    { name: "Elevación de Gemelo a Una Pierna de Pie con Mancuerna", video: "https://vimeo.com/1102793939" },
+    { name: "Abducción de Cadera de Pie con Mancuerna", video: "https://vimeo.com/1102793895" },
+    { name: "Elevación de Gemelo de Pie con Mancuerna", video: "https://vimeo.com/1102793878" },
+    { name: "Elevación de Gemelo de Pie en Escalón con Mancuerna", video: "https://vimeo.com/1102793861" },
+    { name: "Empuje de Cadera Escalonado con Mancuerna", video: "https://vimeo.com/1102793809" },
+    { name: "Puente de Glúteo Escalonado con Mancuerna", video: "https://vimeo.com/1102793779" },
+    { name: "Peso Muerto Escalonado con Mancuerna", video: "https://vimeo.com/1102793749" },
+    { name: "Sentadillas con Mancuerna", video: "https://vimeo.com/1102793718" },
+    { name: "Sentadilla Dividida con Mancuerna", video: "https://vimeo.com/1102793699" },
+    { name: "Step-Up a Una Pierna con Mancuerna", video: "https://vimeo.com/1102793616" },
+    { name: "Sentadilla a Una Pierna con Mancuerna", video: "https://vimeo.com/1102793594" },
+    { name: "Sentadilla a Una Pierna con Soporte (Pistol) con Mancuerna", video: "https://vimeo.com/1102793573" },
+    { name: "Sentadilla Dividida a Una Pierna con Mancuerna", video: "https://vimeo.com/1102793553" },
+    { name: "Peso Muerto a Un Brazo y Una Pierna con Mancuerna", video: "https://vimeo.com/1102793513" },
+    { name: "Empuje de Cadera a Una Pierna con Mancuerna", video: "https://vimeo.com/1102793471" },
+    { name: "Peso Muerto a Una Pierna con Mancuerna", video: "https://vimeo.com/1102793457" },
+    { name: "Elevación de Gemelo a Una Pierna con Soporte en Pared con Mancuerna", video: "https://vimeo.com/1102793443" },
+    { name: "Zancada por Encima de la Cabeza a Un Brazo con Mancuerna", video: "https://vimeo.com/1102793427" },
+    { name: "Sentadilla Lateral de Lado a Lado con Mancuerna", video: "https://vimeo.com/1102793409" },
+    { name: "Zancada Lateral a Una Pierna con Mancuerna", video: "https://vimeo.com/1102793394" },
+    { name: "Elevación de Gemelo a Una Pierna Sentado Agarre Martillo con Mancuerna", video: "https://vimeo.com/1102793327" },
+    { name: "Elevación de Gemelo Sentado con Mancuerna", video: "https://vimeo.com/1102793317" },
+    { name: "Zancada Trasera con Mancuerna", video: "https://vimeo.com/1102793251" },
+    { name: "Zancada Trasera desde Escalón con Mancuerna", video: "https://vimeo.com/1102793230" },
+    { name: "Sentadilla con Press con Mancuerna", video: "https://vimeo.com/1102793211" },
+    { name: "Zancada por Encima de la Cabeza con Mancuerna", video: "https://vimeo.com/1102793192" },
+    { name: "Sentadilla Desplazada con Mancuerna", video: "https://vimeo.com/1102793169" },
+    { name: "Sostener de Rodillas a Ponerse de Pie (Agarre Limpio) con Mancuerna", video: "https://vimeo.com/1102792788" },
+    { name: "Salto de Sentadilla con Mancuerna", video: "https://vimeo.com/1102792771" },
+    { name: "Empuje de Cadera con Mancuerna", video: "https://vimeo.com/1102792761" },
+    { name: "Empuje de Cadera con Mancuerna (Versión 2)", video: "https://vimeo.com/1102792752" },
+    { name: "Sentadilla Cáliz con Mancuerna", video: "https://vimeo.com/1102792744" },
+    { name: "Sentadilla Dividida Cáliz con Mancuerna", video: "https://vimeo.com/1102792723" },
+    { name: "Sentadilla Dividida Cáliz con Pie Delantero Elevado con Mancuerna", video: "https://vimeo.com/1102792710" },
+    { name: "Zancada Inversa Cáliz con Mancuerna", video: "https://vimeo.com/1102792684" },
+    { name: "Zancada Hacia Adelante Cáliz con Mancuerna", video: "https://vimeo.com/1102792657" },
+    { name: "Zancada Reverencia (Curtsy Zancada) Cáliz con Mancuerna", video: "https://vimeo.com/1102792648" },
+    { name: "Sentadilla Cáliz con Pausa de 2 Segundos con Mancuerna", video: "https://vimeo.com/1102792637" },
+    { name: "Puente de Glúteo con Mancuerna", video: "https://vimeo.com/1102792628" },
+    { name: "Sentadilla Frontal con Mancuerna", video: "https://vimeo.com/1102792617" },
+    { name: "Zancada con Rack Frontal con Mancuerna", video: "https://vimeo.com/1102792603" },
+    { name: "Saltos de Rana (Frog Jumps) con Mancuerna", video: "https://vimeo.com/1102792574" },
+    { name: "Empuje de Cadera Figura Cuatro con Mancuerna", video: "https://vimeo.com/1102792537" },
+    { name: "Puente de Glúteo Figura Cuatro con Mancuerna", video: "https://vimeo.com/1102792507" },
+    { name: "Puente de Glúteo Escalonado con Pies Elevados con Mancuerna", video: "https://vimeo.com/1102792485" },
+    { name: "Puente de Glúteo a Una Pierna con Pies Elevados con Mancuerna", video: "https://vimeo.com/1102792456" },
+    { name: "Puente de Glúteo con Pies Elevados con Mancuerna", video: "https://vimeo.com/1102792307" },
+    { name: "Puente de Glúteo Figura Cuatro con Pies Elevados con Mancuerna", video: "https://vimeo.com/1102792284" },
+    { name: "Caminata del Granjero (Farmer Walks) con Mancuerna", video: "https://vimeo.com/1102792274" },
+    { name: "Zancada Reverencia (Curtsy Zancada) con Mancuerna", video: "https://vimeo.com/1102792255" },
+    { name: "Sentadilla Cosaca con Mancuerna (Versión 2)", video: "https://vimeo.com/1102792238" },
+    { name: "Peso Muerto Piernas Cerradas con Mancuerna", video: "https://vimeo.com/1102792221" },
+    { name: "Sentadilla Dividida Búlgara con Mancuerna", video: "https://vimeo.com/1102792204" },
+    { name: "Sentadilla Dividida Búlgara en Cajón con Mancuerna", video: "https://vimeo.com/1102792190" },
+    { name: "Sentadilla en Banco con Mancuerna", video: "https://vimeo.com/1102792171" },
+    { name: "Sentadilla Sumo con Agarre de Barra con Mancuerna", video: "https://vimeo.com/1102792153" },
+    { name: "Salto de Sentadilla Doble", video: "https://vimeo.com/1102792143" },
+    { name: "Patadas de Burro (Donkey Kicks) (Peso Corporal)", video: "https://vimeo.com/1102792124" },
+    { name: "Elevación de Gemelo de Burro (Donkey Calf Elevación)", video: "https://vimeo.com/1102792112" },
+    { name: "Zancada Diagonal", video: "https://vimeo.com/1102792094" },
+    { name: "Sentadilla Reverencia (Curtsy Sentadilla)", video: "https://vimeo.com/1102792082" },
+    { name: "Zancadas Reverencia (Curtsy Zancadas) con Banda de Resistencia", video: "https://vimeo.com/1102792069" },
+    { name: "Zancada Reverencia (Curtsy Zancada) Deslizada con Toalla", video: "https://vimeo.com/1102792057" },
+    { name: "Patada Frontal de Pierna con Brazos Cruzados", video: "https://vimeo.com/1102792030" },
+    { name: "Sentadilla Skater Contrabalanceada", video: "https://vimeo.com/1102792025" },
+    { name: "Sentadilla Cosaca (Cossack Sentadilla)", video: "https://vimeo.com/1102792014" },
+    { name: "Elevación de Gemelo en Máquina de Sentadilla Hack (2)", video: "https://vimeo.com/1102790763" },
+    { name: "Elevación de Gemelo en Máquina de Sentadilla Hack", video: "https://vimeo.com/1102790753" },
+    { name: "Elevación de Gemelo en Máquina de Press de Pierna", video: "https://vimeo.com/1102790729" },
+    { name: "Extensión de Pierna de Pie con Cable (Mujer)", video: "https://vimeo.com/1102790678" },
+    { name: "Sentadilla Dividida con Cable", video: "https://vimeo.com/1102790646" },
+    { name: "Peso Muerto a Una Pierna con Cable", video: "https://vimeo.com/1102790619" },
+    { name: "Tirón a Través con Cable (Cable Pull Through)", video: "https://vimeo.com/1102790585" },
+    { name: "Levantarse de Silla Estrecho con Cable", video: "https://vimeo.com/1102790573" },
+    { name: "Patadas de Glúteo Individuales con Cable", video: "https://vimeo.com/1102790552" },
+    { name: "Curl de Isquiotibiales con Cable (Hamstring Curl)", video: "https://vimeo.com/1102790528" },
+    { name: "Sentadilla Cáliz con Cable", video: "https://vimeo.com/1102790492" },
+    { name: "Elevación de Gemelo con Cable", video: "https://vimeo.com/1102788468" },
+    { name: "Curl de Pierna Inverso Asistido con Cable", video: "https://vimeo.com/1102788449" },
+    { name: "Burpee Sentadilla", video: "https://vimeo.com/1102788431" },
+    { name: "Sentadilla Dividida Búlgara", video: "https://vimeo.com/1102788418" },
+    { name: "Sentadilla Dividida Búlgara (Derecha) Vista Lateral (Peso Corporal)", video: "https://vimeo.com/1102788400" },
+    { name: "Sentadilla Dividida Búlgara (Izquierda) Vista Lateral (Peso Corporal)", video: "https://vimeo.com/1102788380" },
+    { name: "Sentadilla Dividida Búlgara con Cable y Banda de Resistencia", video: "https://vimeo.com/1102788366" },
+    { name: "Sentadilla Dividida Búlgara (Derecha) (Peso Corporal)", video: "https://vimeo.com/1102788345" },
+    { name: "Sentadilla Dividida Búlgara (Izquierda) (Peso Corporal)", video: "https://vimeo.com/1102788318" },
+    { name: "Saltos de Sentadilla con Cajón (Box Jump Sentadillas)", video: "https://vimeo.com/1102788304" },
+    { name: "Sentadilla en Pared (Bodyweight Wall Sentadilla)", video: "https://vimeo.com/1102788280" },
+    { name: "Step-Up en Cajón (Bodyweight Step-Up On Step Box)", video: "https://vimeo.com/1102788267" },
+    { name: "Elevación de Gemelo de Pie (Peso Corporal)", video: "https://vimeo.com/1102788251" },
+    { name: "Sentadillas con Pausa (Peso Corporal)", video: "https://vimeo.com/1102788231" },
+    { name: "Sentadillas (Peso Corporal)", video: "https://vimeo.com/1102788213" },
+    { name: "Sentadilla a Patada Lateral a Patada Frontal (Peso Corporal)", video: "https://vimeo.com/1102788175" },
+    { name: "Sentadilla a Patada Lateral (Peso Corporal)", video: "https://vimeo.com/1102788150" },
+    { name: "Sentadilla a Patada Frontal (Peso Corporal)", video: "https://vimeo.com/1102788131" },
+    { name: "Peso Muerto a Una Pierna (Peso Corporal)", video: "https://vimeo.com/1102788118" },
+    { name: "Zancada Trasera (Peso Corporal)", video: "https://vimeo.com/1102788100" },
+    { name: "Zancada Trasera con Elevación Frontal (Peso Corporal)", video: "https://vimeo.com/1102788085" },
+    { name: "Pulso de Sentadilla (Peso Corporal)", video: "https://vimeo.com/1102788060" },
+    { name: "Pulso de Sentadilla con Brazos al Pecho (Peso Corporal)", video: "https://vimeo.com/1102788036" },
+    { name: "Pulso de Zancada Hacia Adelante (Peso Corporal)", video: "https://vimeo.com/1102788019" },
+    { name: "Sentadilla por Encima de la Cabeza (Peso Corporal)", video: "https://vimeo.com/1102787993" },
+    { name: "Curl de Pierna Tumbado (Peso Corporal)", video: "https://vimeo.com/1102787955" },
+    { name: "Sentadilla Sissy de Rodillas (Peso Corporal)", video: "https://vimeo.com/1102787532" },
+    { name: "Sostener de Rodillas a Ponerse de Pie (Peso Corporal)", video: "https://vimeo.com/1102787519" },
+    { name: "Empuje de Cadera (Peso Corporal)", video: "https://vimeo.com/1102787476" },
+    { name: "Sentadilla Completa con Press por Encima de la Cabeza (Peso Corporal)", video: "https://vimeo.com/1102787458" },
+    { name: "Zancada Hacia Adelante (Peso Corporal)", video: "https://vimeo.com/1102787424" },
+    { name: "Puente de Glúteo Escalonado con Pies Elevados (Peso Corporal)", video: "https://vimeo.com/1102787391" },
+    { name: "Puente de Glúteo Figura Cuatro con Pies Elevados (Peso Corporal)", video: "https://vimeo.com/1102787354" },
+    { name: "Elevaciones de Gemelo (Peso Corporal)", video: "https://vimeo.com/1102787333" },
+    { name: "Patada Lateral de Pierna Doblada (Arrodillado)", video: "https://vimeo.com/1102787322" },
+    { name: "Patada Trasera a Lateral de Rodilla Doblada", video: "https://vimeo.com/1102787304" },
+    { name: "Sentadillas Divididas Búlgaras en Banco (Derecha)", video: "https://vimeo.com/1102787292" },
+    { name: "Sentadillas Divididas Búlgaras en Banco (Izquierda)", video: "https://vimeo.com/1102787269" },
+    { name: "Peso Muerto Rumano Sumo con Barra", video: "https://vimeo.com/1102787249" },
+    { name: "Peso Muerto de Pierna Recta con Barra", video: "https://vimeo.com/1102787233" },
+    { name: "Peso Muerto de Pierna Rígida con Barra", video: "https://vimeo.com/1102787220" },
+    { name: "Step Up en Banco con Barra", video: "https://vimeo.com/1102787197" },
+    { name: "Step Up de Equilibrio en Cajón con Barra", video: "https://vimeo.com/1102787170" },
+    { name: "Elevación de Gemelo de Pie con Barra", video: "https://vimeo.com/1102787123" },
+    { name: "Peso Muerto Escalonado con Barra", video: "https://vimeo.com/1102787096" },
+    { name: "Sentadilla con Barra con Pausa de 2 Segundos", video: "https://vimeo.com/1102787066" },
+    { name: "Sentadilla con Barra al Pasto (To Grass)", video: "https://vimeo.com/1102786936" },
+    { name: "Sentadilla con Barra Vista Trasera", video: "https://vimeo.com/1102786925" },
+    { name: "Sentadilla Dividida con Barra", video: "https://vimeo.com/1102786912" },
+    { name: "Step Up Lateral con Barra", video: "https://vimeo.com/1102786858" },
+    { name: "Sentadilla Dividida Lateral con Barra", video: "https://vimeo.com/1102786837" },
+    { name: "Elevaciones de Gemelo Sentado en Rodilla con Barra", video: "https://vimeo.com/1102786816" },
+    { name: "Zancadas Traseras con Barra", video: "https://vimeo.com/1102786804" },
+    { name: "Zancada Trasera en Cajón con Barra", video: "https://vimeo.com/1102786792" },
+    { name: "Media Sentadilla (Quarter Sentadilla) con Barra", video: "https://vimeo.com/1102786775" },
+    { name: "Sentadilla por Encima de la Cabeza con Barra", video: "https://vimeo.com/1102786730" },
+    { name: "Zancadas por Encima de la Cabeza con Barra", video: "https://vimeo.com/1102786701" },
+    { name: "Empuje de Cadera a Una Pierna con Barra", video: "https://vimeo.com/1102786677" },
+    { name: "Sentadilla con Barra Posición Estrecha", video: "https://vimeo.com/1102786661" },
+    { name: "Zancadas con Barra", video: "https://vimeo.com/1102786628" },
+    { name: "Zancadas en el Lugar con Barra", video: "https://vimeo.com/1102786603" },
+    { name: "Sentadilla con Barra Baja", video: "https://vimeo.com/1102786555" },
+    { name: "Zancadas Laterales con Barra", video: "https://vimeo.com/1102786523" },
+    { name: "Sentadilla de Rodillas con Barra", video: "https://vimeo.com/1102786491" },
+    { name: "Puente de Glúteo Kas con Barra", video: "https://vimeo.com/1102786149" },
+    { name: "Salto de Sentadilla con Barra", video: "https://vimeo.com/1102786124" },
+    { name: "Sentadilla Jefferson con Barra", video: "https://vimeo.com/1102786093" },
+    { name: "Sentadilla Dividida Jefferson con Barra", video: "https://vimeo.com/1102786076" },
+    { name: "Empuje de Cadera con Barra", video: "https://vimeo.com/1102786061" },
+    { name: "Puente de Glúteo con Barra", video: "https://vimeo.com/1102786040" },
+    { name: "Sentadilla Zercher Completa con Barra", video: "https://vimeo.com/1102785990" },
+    { name: "Sentadilla Completa con Barra (con Rack) (Mujer)", video: "https://vimeo.com/1102785971" },
+    { name: "Sentadilla Completa con Barra (Espalda) (Mujer)", video: "https://vimeo.com/1102785961" },
+    { name: "Sentadilla Completa con Barra Ancha (Mujer)", video: "https://vimeo.com/1102785947" },
+    { name: "Sentadilla Completa con Barra Vista Lateral", video: "https://vimeo.com/1102785921" },
+    { name: "Sentadillas Frontales con Barra", video: "https://vimeo.com/1102785906" },
+    { name: "Zancadas Frontales con Barra con Pequeña Pausa", video: "https://vimeo.com/1102785868" },
+    { name: "Sentadilla de Pecho Frontal con Barra", video: "https://vimeo.com/1102785838" },
+    { name: "Zancadas de Pecho Frontal con Barra", video: "https://vimeo.com/1102785822" },
+    { name: "Sentadilla de Banco de Pecho Frontal con Barra", video: "https://vimeo.com/1102785807" },
+    { name: "Empuje de Cadera Escalonado con Pies Elevados con Barra (Hombre)", video: "https://vimeo.com/1102785771" },
+    { name: "Puente de Glúteo a Una Pierna con Pies Elevados con Barra (Hombre)", video: "https://vimeo.com/1102785363" },
+    { name: "Puente de Glúteo con Pies Elevados con Barra (Hombre)", video: "https://vimeo.com/1102785336" },
+    { name: "Puente de Glúteo Figura Cuatro con Pies Elevados con Barra (Hombre)", video: "https://vimeo.com/1102785302" },
+    { name: "Zancadas Reverencia (Curtsy Zancadas) con Barra", video: "https://vimeo.com/1102785265" },
+    { name: "Salto de Gemelo con Barra", video: "https://vimeo.com/1102785206" },
+    { name: "Sentadilla Dividida Búlgara con Barra", video: "https://vimeo.com/1102785175" },
+    { name: "Sentadilla Dividida Búlgara (Izquierda) Vista Lateral con Barra", video: "https://vimeo.com/1102785155" },
+    { name: "Sentadilla Dividida Búlgara (Izquierda) Vista Frontal-Trasera con Barra", video: "https://vimeo.com/1102785126" },
+    { name: "Sentadilla en Cajón con Barra", video: "https://vimeo.com/1102785098" },
+    { name: "Sentadillas en Banco con Barra", video: "https://vimeo.com/1102785087" },
+    { name: "Empuje de Cadera con Pies Elevados con Banda", video: "https://vimeo.com/1102785027" },
+    { name: "Sentadilla Dividida Española con Banda", video: "https://vimeo.com/1102784977" },
+    { name: "Tirón a Través con Banda (Band Pullthrough)", video: "https://vimeo.com/1102783847" },
+    { name: "Patada Trasera de Rodillas con Banda (Mujer)", video: "https://vimeo.com/1102783796" },
+    { name: "Aducción de Cadera con Banda", video: "https://vimeo.com/1102783755" },
+    { name: "Peso Muerto con Banda (Mujer)", video: "https://vimeo.com/1102783737" },
+    { name: "Abducción Cruzada con Banda", video: "https://vimeo.com/1102783708" },
+    { name: "Sentadillas Pistol Asistidas", video: "https://vimeo.com/1102783597" },
+    { name: "Sentadilla Dividida Búlgara Asistida", video: "https://vimeo.com/1102783566" },
+    { name: "Flexión Plantar de Tobillo (Mujer)", video: "https://vimeo.com/1102783550" },
+    { name: "Flexión Dorsal de Tobillo (Mujer)", video: "https://vimeo.com/1102783517" },
+    { name: "Paso Alterno Hacia Afuera (Alternating Step Out)", video: "https://vimeo.com/1102783491" }
+  ],
+  triceps: [
+    { name: "Patada de Tríceps con Mancuerna", video: "https://vimeo.com/1104300375" },
+    { name: "Extensión a Dos Brazos Inclinada con Mancuerna", video: "https://vimeo.com/1104300353" },
+    { name: "Extensión de Tríceps Inclinada con Mancuerna", video: "https://vimeo.com/1104300338" },
+    { name: "Extensión Pullover de Tríceps Declinada con Mancuerna", video: "https://vimeo.com/1104300296" },
+    { name: "Fondo con Elevación de Pierna en Sofá", video: "https://vimeo.com/1104300206" },
+    { name: "Flexión de Diamante (Diamond Push-Up)", video: "https://vimeo.com/1104300184" },
+    { name: "Flexión de Diamante (De Rodillas)", video: "https://vimeo.com/1104300168" },
+    { name: "Flexión de Brazos de Diamante", video: "https://vimeo.com/1104300120" },
+    { name: "Flexión de Pike Declinada de Diamante", video: "https://vimeo.com/1104300091" },
+    { name: "Flexión de Brazos Declinada de Silla de Diamante", video: "https://vimeo.com/1104300060" },
+    { name: "Press de Banca con Barra Agarre Cerrado (2)", video: "https://vimeo.com/1104300040" },
+    { name: "Press de Banca con Barra Agarre Cerrado", video: "https://vimeo.com/1104300001" },
+    { name: "Fondos de Tríceps en Silla", video: "https://vimeo.com/1104299967" },
+    { name: "Tríceps Push Down con Cable y Barra V", video: "https://vimeo.com/1104299946" },
+    { name: "Tríceps Push Down con Cable y Barra Recta", video: "https://vimeo.com/1104299919" },
+    { name: "Tríceps Push Down con Cable y Barra Z (Ez Bar) Agarre Ancho", video: "https://vimeo.com/1104299907" },
+    { name: "Tríceps Push Down con Cable y Barra Z (Ez Bar) Agarre Cerrado", video: "https://vimeo.com/1104299883" },
+    { name: "Tríceps Push Down con Cable y Barra Z (Ez Bar)", video: "https://vimeo.com/1104299863" },
+    { name: "Tríceps Push Down con Cable y Codo Hacia Afuera (Barra V)", video: "https://vimeo.com/1104299849" },
+    { name: "Extensión de Tríceps por Encima de la Cabeza con Cable (Barra Z)", video: "https://vimeo.com/1104299834" },
+    { name: "Tríceps Push Down Agarre Inverso con Cable Vista Trasera", video: "https://vimeo.com/1104299811" },
+    { name: "Tríceps Push Down Agarre Inverso con Cable (Barra Z)", video: "https://vimeo.com/1104299797" },
+    { name: "Tríceps Push Down Agarre Inverso con Cable y Barra Recta en Crossover", video: "https://vimeo.com/1104299777" },
+    { name: "Pushdown Agarre Inverso con Cable", video: "https://vimeo.com/1104299757" },
+    { name: "Tirón Trasero con Cable (Cable Rear Drive)", video: "https://vimeo.com/1104299720" },
+    { name: "Pushdown con Cable", video: "https://vimeo.com/1104299698" },
+    { name: "Extensión por Encima de la Cabeza con Cuerda y Cable", video: "https://vimeo.com/1104298544" },
+    { name: "Patada Agarre Neutral con Cable", video: "https://vimeo.com/1104298524" },
+    { name: "Extensión de Tríceps Tumbada con Cable", video: "https://vimeo.com/1104298503" },
+    { name: "Extensión de Tríceps Tumbada con Cable (Bajo)", video: "https://vimeo.com/1104298480" },
+    { name: "Pushdown Cruzado con Cable", video: "https://vimeo.com/1104298424" },
+    { name: "Extensión de Tríceps Alterna con Cable", video: "https://vimeo.com/1104298396" },
+    { name: "Extensión de Tríceps con Peso Corporal", video: "https://vimeo.com/1104298343" },
+    { name: "Extensión de Tríceps por Encima de la Cabeza (Peso Corporal)", video: "https://vimeo.com/1104298332" },
+    { name: "Extensión de Tríceps Arrodillada (Peso Corporal)", video: "https://vimeo.com/1104298301" },
+    { name: "Body-Up", video: "https://vimeo.com/1104298269" },
+    { name: "Fondos de Tríceps en Banco con Piernas Estiradas", video: "https://vimeo.com/1104298242" },
+    { name: "Fondos de Tríceps en Banco con Curl de Pierna", video: "https://vimeo.com/1104298205" },
+    { name: "Fondos de Banco en el Suelo", video: "https://vimeo.com/1104298189" },
+    { name: "Fondos de Banco (Rodillas Dobladas)", video: "https://vimeo.com/1104298172" },
+    { name: "Extensión de Tríceps por Encima de la Cabeza de Pie con Barra", video: "https://vimeo.com/1104298143" },
+    { name: "Press de Tríceps por Encima de la Cabeza Sentado con Barra", video: "https://vimeo.com/1104298114" },
+    { name: "Rompecráneos (Skull Crushers) Tumbado con Barra", video: "https://vimeo.com/1104298098" },
+    { name: "Extensión de Tríceps Tumbada con Barra", video: "https://vimeo.com/1104298058" },
+    { name: "Extensión Tumbada con Barra (Mujer)", video: "https://vimeo.com/1104298036" },
+    { name: "Press Agarre Cerrado con Barra", video: "https://vimeo.com/1104298012" },
+    { name: "Tríceps Pushdown a Un Brazo con Banda", video: "https://vimeo.com/1104297965" },
+    { name: "Rompecráneos (Skullcrusher) con Banda", video: "https://vimeo.com/1104297940" },
+    { name: "Extensión de Tríceps Inclinada con Banda (Mujer)", video: "https://vimeo.com/1104297887" },
+    { name: "Patada a Un Brazo Inclinada con Banda (Mujer)", video: "https://vimeo.com/1104297859" },
+    { name: "Fondos entre Sillas", video: "https://vimeo.com/1104300269" }
+  ]
+};
+
+export default ejerciciosTraducidos;
+
+    // HASTA "AQUI"
+    // ==========================================================
+
+
+    // --- ADAPTADOR PARA LA NUEVA ESTRUCTURA DE EJERCICIOS ---
+    let exerciseDatabase = [];
+    for (const category in exercises) {
+        if (Object.hasOwnProperty.call(exercises, category)) {
+            const exerciseList = exercises[category];
+            if(Array.isArray(exerciseList)) {
+                exerciseList.forEach(ex => {
+                    exerciseDatabase.push({
+                        nombre: ex.name,
+                        categoria: [category],
+                        link_video: ex.video,
+                        details: ex.explanation || 'Consulta la técnica correcta en el video para maximizar resultados y evitar lesiones.',
+                        equipo: ['variado'] 
+                    });
+                });
+            }
+        }
+    }
+
+
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- VARIABLES GLOBALES Y ESTADO ---
+        let editingRoutineId = null;
+        let mainTimerInterval;
+        let mainTimerSeconds = 0;
+        let selectedDays = {};
+        let activeDay = null;
+        const weekDays = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+        let filteredExercises = [...exerciseDatabase];
+
+        // --- ELEMENTOS DEL DOM ---
+        const sections = document.querySelectorAll('.trainer-hub-section');
+        const modal = document.getElementById('modal');
+        const modalMessage = document.getElementById('modal-message');
+        const modalSpinner = document.getElementById('modal-spinner');
+        const modalButtons = document.getElementById('modal-buttons');
+        const modalShareContent = document.getElementById('modal-share-content');
+        const loginForm = document.getElementById('login-form');
+        const registerForm = document.getElementById('register-form');
+        const toggleAuthModeBtn = document.getElementById('toggle-auth-mode');
+        const logoutBtn = document.getElementById('logout-btn');
+        const customRoutineNameInput = document.getElementById('custom-routine-name');
+        const studentNameInput = document.getElementById('student-name');
+        const additionalInstructionsInput = document.getElementById('additional-instructions');
+        const dayTabsContainer = document.getElementById('day-tabs-container');
+        const dayActionsContainer = document.getElementById('day-actions-container');
+        const copyDayBtn = document.getElementById('copy-day-btn');
+        const activeDayContent = document.getElementById('active-day-content');
+        const dailyNotesInput = document.getElementById('daily-notes');
+        const exerciseSearchInput = document.getElementById('exercise-search-input');
+        const categoryFilter = document.getElementById('category-filter');
+        const availableExercisesContainer = document.getElementById('available-exercises');
+        const selectedExercisesList = document.getElementById('selected-exercises-list');
+        const selectedCount = document.getElementById('selected-count');
+        const saveCustomRoutineBtn = document.getElementById('save-custom-routine-btn');
+        const savedRoutinesList = document.getElementById('saved-routines-list');
+
+        // --- LÓGICA DE INICIO Y AUTENTICACIÓN ---
+        const params = new URLSearchParams(window.location.search);
+        const publicRoutineId = params.get('routineId');
+
+        if (publicRoutineId) {
+            document.getElementById('trainer-app-wrapper').style.display = 'none';
+            loadPublicRoutine(publicRoutineId);
+        } else {
+            document.getElementById('trainer-app-wrapper').style.display = 'block';
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    console.log("Entrenador autenticado:", user.uid);
+                    currentUserId = user.uid;
+                    showSection('dashboard-view');
+                } else {
+                    console.log("Ningún entrenador autenticado.");
+                    currentUserId = null;
+                    showSection('login-view');
+                }
+            });
+        }
+        
+        // --- NAVEGACIÓN Y MODALES ---
+        function showSection(sectionId) {
+            sections.forEach(section => section.classList.remove('active'));
+            const activeSection = document.getElementById(sectionId);
+            if (activeSection) activeSection.classList.add('active');
+            window.scrollTo(0, 0);
+
+            if (sectionId === 'custom-routine-creator') {
+                resetRoutineCreator();
+            }
+            if (sectionId === 'dashboard-view' && currentUserId) {
+                loadSavedRoutines();
+            }
+        }
+
+        function showModal(message, showSpinner = false, buttons = []) {
+            modalMessage.innerHTML = message;
+            modalSpinner.style.display = showSpinner ? 'block' : 'none';
+            modalButtons.innerHTML = '';
+            modalShareContent.innerHTML = '';
+
+            buttons.forEach(btnInfo => {
+                const button = document.createElement('button');
+                button.textContent = btnInfo.text;
+                button.className = btnInfo.class;
+                button.onclick = btnInfo.onClick;
+                modalButtons.appendChild(button);
+            });
+            modal.classList.add('active');
+        }
+
+        function hideModal() {
+            modal.classList.remove('active');
+        }
+
+        document.body.addEventListener('click', e => {
+            const targetButton = e.target.closest('[data-target]');
+            if (targetButton) {
+                editingRoutineId = null;
+                showSection(targetButton.dataset.target);
+            }
+            if (e.target === modal) hideModal();
+        });
+        
+        // --- VISTA PÚBLICA PARA ALUMNOS ---
+        async function loadPublicRoutine(routineId) {
+            const publicViewWrapper = document.getElementById('public-routine-view-wrapper');
+            publicViewWrapper.innerHTML = `<div class="trainer-hub-container"><div class="spinner"></div><p>Cargando plan...</p></div>`;
+
+            try {
+                const routineRef = doc(db, "publicRoutines", routineId);
+                const docSnap = await getDoc(routineRef);
+
+                if (docSnap.exists()) {
+                    const routine = docSnap.data();
+                    
+                    const instructionsHTML = routine.instructions ? `
+                        <div class="instructions-container">
+                            <h3><i class="fa-solid fa-clipboard-list"></i> Instrucciones Generales</h3>
+                            <p>${routine.instructions}</p>
+                        </div>
+                    ` : '';
+
+                    let daysTabsHTML = '';
+                    let daysContentHTML = '';
+                    const routineDays = Object.keys(routine.days || {});
+
+                    routineDays.forEach((day, index) => {
+                        daysTabsHTML += `<button class="day-tab-btn ${index === 0 ? 'active' : ''}" data-day="${day}">${day}</button>`;
+                        
+                        const dayData = routine.days[day];
+                        const dailyNotesHTML = dayData.notes ? `
+                            <div class="instructions-container" style="border-left-color: var(--color-primary);">
+                                <h3>Notas del Día</h3>
+                                <p>${dayData.notes}</p>
+                            </div>
+                        ` : '';
+
+                        let exercisesHTML = '';
+                        dayData.exercises.forEach(exercise => {
+                            // Use the exercise data directly from Firestore
+                            exercisesHTML += createExerciseHTML(exercise, exercise.sets, exercise.reps, true);
+                        });
+
+                        daysContentHTML += `<div class="day-content ${index === 0 ? 'active' : ''}" data-day-content="${day}">
+                            ${dailyNotesHTML}
+                            ${exercisesHTML}
+                        </div>`;
+                    });
+
+
+                    const publicHTML = `
+                        <div class="trainer-hub-container">
+                            <div id="workout-view" class="trainer-hub-section active">
+                                <h2>${routine.routineName || 'Tu Plan Semanal'}</h2>
+                                <p><strong>Para:</strong> ${routine.studentName || 'Alumno/a'}</p>
+                                ${instructionsHTML}
+                                <div class="day-tabs-container">${daysTabsHTML}</div>
+                                <div id="days-content-container">${daysContentHTML}</div>
+                                <div class="timers-container" style="margin-top: 2rem;">
+                                    <div id="timer-wrapper"><span>TIEMPO TOTAL</span><div class="timer-display" id="timer">00:00:00</div></div>
+                                </div>
+                                <div class="workout-controls">
+                                    <button id="start-routine-btn" class="hub-btn">Comenzar Sesión</button>
+                                    <button id="finish-routine-btn" class="hub-btn" style="display:none; background-color: var(--color-success); border-color: var(--color-success); color: var(--color-dark); text-shadow: none;">Finalizar</button>
+                                </div>
+                            </div>
+                             <div id="results-view" class="trainer-hub-section">
+                                <div class="results-card">
+                                    <h2>¡Sesión Completada!</h2>
+                                    <p>¡Excelente trabajo, ${routine.studentName || 'crack'}! La consistencia es la clave.</p>
+                                    <div id="final-results"></div>
+                                    <p style="margin-top:20px; font-size: 0.9em; color: var(--color-accent);">¡Nos vemos en la próxima sesión!</p>
+                                </div>
+                            </div>
+                        </div>`;
+                    publicViewWrapper.innerHTML = publicHTML;
+                    
+                    // Attach all event listeners after HTML is inserted
+                    publicViewWrapper.querySelectorAll('.day-tab-btn').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            publicViewWrapper.querySelectorAll('.day-tab-btn').forEach(b => b.classList.remove('active'));
+                            publicViewWrapper.querySelectorAll('.day-content').forEach(c => c.classList.remove('active'));
+                            btn.classList.add('active');
+                            publicViewWrapper.querySelector(`.day-content[data-day-content="${btn.dataset.day}"]`).classList.add('active');
+                        });
+                    });
+
+                    publicViewWrapper.querySelectorAll('.exercise-gif-placeholder').forEach(placeholder => {
+                        const vimeoId = placeholder.dataset.vimeoId;
+                        if(vimeoId){
+                             placeholder.onclick = () => {
+                                placeholder.innerHTML = `<iframe src="https://player.vimeo.com/video/${vimeoId}?badge=0&autopause=0&player_id=0&app_id=58479&loop=1&autoplay=1&muted=1&controls=1" frameborder="0" allow="autoplay; fullscreen; picture-in-picture"></iframe>`;
+                                placeholder.onclick = null;
+                            }
+                        }
+                    });
+
+                    publicViewWrapper.querySelectorAll('.technique-toggle-btn').forEach(btn => {
+                        btn.onclick = e => {
+                            e.currentTarget.classList.toggle('open');
+                            e.currentTarget.nextElementSibling.classList.toggle('visible');
+                        };
+                    });
+
+                    publicViewWrapper.querySelectorAll('.set-item').forEach(item => {
+                        item.onclick = () => item.classList.toggle('completed');
+                    });
+
+
+                    setupWorkoutControls(publicViewWrapper);
+
+                } else {
+                    publicViewWrapper.innerHTML = `<div class="trainer-hub-container"><p>Lo sentimos, el plan con el ID proporcionado no fue encontrado.</p></div>`;
+                }
+            } catch (error) {
+                console.error("Error al cargar plan público:", error);
+                publicViewWrapper.innerHTML = `<div class="trainer-hub-container"><p>Ocurrió un error al cargar el plan.</p></div>`;
+            }
+        }
+
+        // --- AUTENTICACIÓN DEL ENTRENADOR ---
+        toggleAuthModeBtn.addEventListener('click', () => {
+            const isLoginVisible = loginForm.style.display !== 'none';
+            loginForm.style.display = isLoginVisible ? 'none' : 'block';
+            registerForm.style.display = isLoginVisible ? 'block' : 'none';
+            toggleAuthModeBtn.textContent = isLoginVisible ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Regístrate';
+        });
+
+        registerForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = document.getElementById('register-email').value;
+            const password = document.getElementById('register-password').value;
+            if (password !== document.getElementById('register-password-confirm').value) {
+                showModal('Las contraseñas no coinciden.', false, [{ text: 'OK', class: 'hub-btn', onClick: hideModal }]);
+                return;
+            }
+            showModal("Creando cuenta...", true);
+            createUserWithEmailAndPassword(auth, email, password)
+                .then(() => hideModal())
+                .catch(error => showModal(`Error: ${error.message}`, false, [{ text: 'OK', class: 'hub-btn', onClick: hideModal }]));
+        });
+
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            showModal("Ingresando...", true);
+            signInWithEmailAndPassword(auth, email, password)
+                .then(() => hideModal())
+                .catch(() => showModal("Email o contraseña incorrectos.", false, [{ text: 'OK', class: 'hub-btn', onClick: hideModal }]));
+        });
+
+        logoutBtn.addEventListener('click', () => signOut(auth));
+
+        // --- LÓGICA DEL CREADOR DE RUTINAS ---
+        function setupDayTabs() {
+            dayTabsContainer.innerHTML = '';
+            weekDays.forEach(day => {
+                const tabBtn = document.createElement('button');
+                tabBtn.className = 'day-tab-btn';
+                tabBtn.textContent = day;
+                tabBtn.dataset.day = day;
+                if(selectedDays[day] && selectedDays[day].exercises.length > 0) {
+                    tabBtn.classList.add('has-exercises');
+                }
+                if(day === activeDay) {
+                    tabBtn.classList.add('active');
+                }
+                tabBtn.addEventListener('click', () => {
+                    setActiveDay(day);
+                });
+                dayTabsContainer.appendChild(tabBtn);
+            });
+        }
+
+        function setActiveDay(day) {
+            activeDay = day;
+            if(!selectedDays[activeDay]) {
+                selectedDays[activeDay] = { exercises: [], notes: '' };
+            }
+            dailyNotesInput.value = selectedDays[activeDay].notes || '';
+            setupDayTabs();
+            updateSelectedExercisesList();
+            updateAvailableExercisesList();
+            activeDayContent.style.display = 'block';
+            dayActionsContainer.style.display = 'block';
+        }
+
+        function resetRoutineCreator() {
+            editingRoutineId = null;
+            selectedDays = {};
+            activeDay = null;
+            customRoutineNameInput.value = '';
+            studentNameInput.value = '';
+            additionalInstructionsInput.value = '';
+            exerciseSearchInput.value = '';
+            categoryFilter.value = '';
+            activeDayContent.style.display = 'none';
+            dayActionsContainer.style.display = 'none';
+            setupDayTabs();
+            updateSelectedExercisesList();
+        }
+
+        function filterExercises() {
+            const searchTerm = exerciseSearchInput.value.toLowerCase();
+            const categoryTerm = categoryFilter.value;
+
+            filteredExercises = exerciseDatabase.filter(ex => {
+                const nameMatch = ex.nombre.toLowerCase().includes(searchTerm);
+                const catMatch = !categoryTerm || ex.categoria.includes(categoryTerm);
+                return nameMatch && catMatch;
+            });
+            updateAvailableExercisesList();
+        }
+
+        function updateAvailableExercisesList() {
+            if (!activeDay) return;
+            availableExercisesContainer.innerHTML = '';
+            if (filteredExercises.length === 0) {
+                 availableExercisesContainer.innerHTML = '<p>No se encontraron ejercicios.</p>';
+                 return;
+            }
+            
+            const currentDayExercises = selectedDays[activeDay].exercises;
+
+            filteredExercises.forEach(exercise => {
+                const isSelected = currentDayExercises.some(sel => sel.nombre === exercise.nombre);
+                const item = document.createElement('div');
+                item.className = `exercise-item ${isSelected ? 'selected' : ''}`;
+                item.innerHTML = `<span class="exercise-name">${exercise.nombre}</span> <span class="exercise-category">${exercise.categoria[0]}</span>`;
+                item.onclick = () => {
+                    if (isSelected) {
+                        selectedDays[activeDay].exercises = selectedDays[activeDay].exercises.filter(ex => ex.nombre !== exercise.nombre);
+                    } else {
+                        selectedDays[activeDay].exercises.push({ ...exercise, sets: '3', reps: '10-12' });
+                    }
+                    updateAvailableExercisesList();
+                    updateSelectedExercisesList();
+                };
+                availableExercisesContainer.appendChild(item);
+            });
+        }
+        
+        function updateSelectedExercisesList() {
+             if (!activeDay) {
+                selectedExercisesList.innerHTML = '<p style="color: var(--color-accent); text-align: center;">Selecciona un día para empezar a añadir ejercicios</p>';
+                selectedCount.textContent = 0;
+                return;
+            }
+
+            const currentDayExercises = selectedDays[activeDay].exercises;
+            selectedCount.textContent = currentDayExercises.length;
+            
+            if (currentDayExercises.length === 0) {
+                selectedExercisesList.innerHTML = '<p style="color: var(--color-accent); text-align: center;">Añade ejercicios de la lista</p>';
+            } else {
+                selectedExercisesList.innerHTML = '';
+                currentDayExercises.forEach((exercise, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'selected-exercise-item';
+                    item.innerHTML = `
+                        <div class="selected-exercise-info">
+                            <div class="selected-exercise-name">${exercise.nombre}</div>
+                            <div class="selected-exercise-settings">
+                                <input type="text" placeholder="Sets" value="${exercise.sets}">
+                                <input type="text" placeholder="Reps" value="${exercise.reps}">
+                            </div>
+                        </div>
+                        <button class="remove-exercise-btn"><i class="fa-solid fa-times"></i></button>`;
+                    
+                    item.querySelector('input[placeholder="Sets"]').addEventListener('input', e => {
+                        currentDayExercises[index].sets = e.target.value;
+                    });
+                    item.querySelector('input[placeholder="Reps"]').addEventListener('input', e => {
+                        currentDayExercises[index].reps = e.target.value;
+                    });
+                    item.querySelector('.remove-exercise-btn').addEventListener('click', () => {
+                        currentDayExercises.splice(index, 1);
+                        updateSelectedExercisesList();
+                        updateAvailableExercisesList();
+                    });
+                    selectedExercisesList.appendChild(item);
+                });
+            }
+            setupDayTabs();
+            updateSaveButtonState();
+        }
+        
+        dailyNotesInput.addEventListener('input', (e) => {
+            if(activeDay && selectedDays[activeDay]) {
+                selectedDays[activeDay].notes = e.target.value;
+            }
+        });
+        
+        function showCopyDayModal() {
+            const daysWithExercises = Object.keys(selectedDays).filter(day => selectedDays[day].exercises.length > 0);
+
+            if (daysWithExercises.length === 0) {
+                showModal('No hay días con ejercicios para copiar.', false, [{ text: 'OK', class: 'hub-btn', onClick: hideModal }]);
+                return;
+            }
+
+            const fromOptions = daysWithExercises.map(day => `<option value="${day}">${day}</option>`).join('');
+            const toOptions = weekDays.map(day => `<option value="${day}" ${day === activeDay ? 'selected' : ''}>${day}</option>`).join('');
+
+            const modalContentHTML = `
+                <h3>Copiar Rutina de un Día a Otro</h3>
+                <div class="auth-form" style="text-align: left; margin-top: 1.5rem;">
+                    <div class="form-group">
+                        <label for="copy-from-day">Copiar ejercicios DESDE:</label>
+                        <select id="copy-from-day" class="form-control">
+                            ${fromOptions}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="copy-to-day">Copiar ejercicios HACIA:</label>
+                        <select id="copy-to-day" class="form-control">
+                            ${toOptions}
+                        </select>
+                    </div>
+                </div>
+            `;
+
+            showModal(modalContentHTML, false, [
+                { 
+                    text: 'Confirmar Copia', 
+                    class: 'hub-btn', 
+                    onClick: () => {
+                        const fromDay = document.getElementById('copy-from-day').value;
+                        const toDay = document.getElementById('copy-to-day').value;
+
+                        if (!fromDay || !toDay) return;
+                        
+                        if (fromDay === toDay) {
+                             showModal('No se puede copiar un día sobre sí mismo. Elige un día de destino diferente.', false, [{ text: 'OK', class: 'hub-btn', onClick: showCopyDayModal }]);
+                             return;
+                        }
+
+                        // Deep copy using JSON stringify/parse to avoid reference issues.
+                        selectedDays[toDay] = JSON.parse(JSON.stringify(selectedDays[fromDay]));
+                        
+                        hideModal();
+                        setActiveDay(toDay);
+                    }
+                },
+                { text: 'Cancelar', class: 'hub-btn hub-btn-secondary', onClick: hideModal }
+            ]);
+        }
+
+        function updateSaveButtonState() {
+            const hasExercises = Object.values(selectedDays).some(day => day.exercises.length > 0);
+            saveCustomRoutineBtn.disabled = !(customRoutineNameInput.value.trim() && studentNameInput.value.trim() && hasExercises);
+        }
+
+        async function saveCustomRoutine() {
+            if (!currentUserId) return;
+            showModal("Guardando plan...", true);
+
+            const finalDays = {};
+            for (const day in selectedDays) {
+                if (selectedDays[day].exercises.length > 0) {
+                    finalDays[day] = {
+                        notes: selectedDays[day].notes,
+                        exercises: selectedDays[day].exercises.map(ex => ({
+                            name: ex.nombre,
+                            sets: ex.sets,
+                            reps: ex.reps,
+                            link_video: ex.link_video,
+                            details: ex.details
+                        }))
+                    };
+                }
+            }
+
+            const routineData = {
+                routineName: customRoutineNameInput.value.trim(),
+                studentName: studentNameInput.value.trim(),
+                instructions: additionalInstructionsInput.value.trim(),
+                trainerId: currentUserId,
+                days: finalDays,
+                createdAt: new Date().toISOString()
+            };
+
+            try {
+                const collectionPath = "publicRoutines";
+                if (editingRoutineId) {
+                    await setDoc(doc(db, collectionPath, editingRoutineId), routineData);
+                } else {
+                    await addDoc(collection(db, collectionPath), routineData);
+                }
+                showModal("¡Plan guardado con éxito!", false, [{ text: 'OK', class: 'hub-btn', onClick: () => { hideModal(); showSection('dashboard-view'); }}]);
+            } catch (error) {
+                console.error("Error guardando plan: ", error);
+                showModal("Error al guardar el plan.", false, [{ text: 'OK', class: 'hub-btn', onClick: hideModal }]);
+            }
+        }
+        
+        [exerciseSearchInput, categoryFilter].forEach(el => {
+            el.addEventListener('input', filterExercises);
+            el.addEventListener('change', filterExercises);
+        });
+        [customRoutineNameInput, studentNameInput].forEach(el => el.addEventListener('input', updateSaveButtonState));
+        saveCustomRoutineBtn.addEventListener('click', saveCustomRoutine);
+        copyDayBtn.addEventListener('click', showCopyDayModal);
+
+
+        // --- DASHBOARD DE RUTINAS ---
+        async function loadSavedRoutines() {
+            if (!currentUserId) return;
+            savedRoutinesList.innerHTML = '<div class="spinner"></div>';
+            
+            try {
+                const q = query(collection(db, "publicRoutines"), where("trainerId", "==", currentUserId));
+                const querySnapshot = await getDocs(q);
+                
+                if (querySnapshot.empty) {
+                    savedRoutinesList.innerHTML = `<p style="margin-top: 20px;">No has creado ningún plan todavía.</p>`;
+                    return;
+                }
+
+                savedRoutinesList.innerHTML = '';
+                const routines = [];
+                querySnapshot.forEach(docSnap => routines.push({ id: docSnap.id, ...docSnap.data() }));
+                routines.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+                routines.forEach(routine => {
+                    const card = document.createElement('div');
+                    card.className = 'saved-routine-card';
+                    const exerciseCount = routine.days ? Object.values(routine.days).reduce((acc, day) => acc + day.exercises.length, 0) : (routine.exercises || []).length;
+
+                    card.innerHTML = `
+                        <div class="saved-routine-header">
+                            <span class="saved-routine-name">${routine.routineName}</span>
+                        </div>
+                        <div class="saved-routine-student">Para: ${routine.studentName}</div>
+                        <div class="saved-routine-exercises">${exerciseCount} ejercicios en total</div>
+                        <div class="saved-routine-actions">
+                            <button class="routine-action-btn share"><i class="fa-solid fa-share-alt"></i> Compartir</button>
+                            <button class="routine-action-btn edit"><i class="fa-solid fa-edit"></i> Editar</button>
+                            <button class="routine-action-btn delete"><i class="fa-solid fa-trash"></i> Eliminar</button>
+                        </div>`;
+                    
+                    card.querySelector('.share').onclick = () => shareRoutine(routine.id);
+                    card.querySelector('.edit').onclick = () => editRoutine(routine);
+                    card.querySelector('.delete').onclick = () => deleteRoutine(routine.id, routine.routineName);
+
+                    savedRoutinesList.appendChild(card);
+                });
+            } catch (error) {
+                console.error("Error cargando rutinas:", error);
+                savedRoutinesList.innerHTML = '<p>Error al cargar las rutinas.</p>';
+            }
+        }
+        
+        function editRoutine(routine) {
+            editingRoutineId = routine.id;
+            customRoutineNameInput.value = routine.routineName;
+            studentNameInput.value = routine.studentName;
+            additionalInstructionsInput.value = routine.instructions || '';
+            selectedDays = {}; // Reset first
+
+            // Deep copy the days data to avoid reference issues
+            if (routine.days) {
+                for(const day in routine.days){
+                    selectedDays[day] = {
+                        notes: routine.days[day].notes || '',
+                        exercises: routine.days[day].exercises.map(ex => {
+                            // Find the full exercise from the local database
+                            const dbExercise = exerciseDatabase.find(dbEx => dbEx.nombre === ex.name);
+                            // Return a new object combining the DB data with the saved sets/reps
+                            return {
+                                ...(dbExercise || {}), // Use empty object as fallback
+                                name: ex.name, // Ensure original name from DB is used
+                                nombre: ex.name,
+                                sets: ex.sets,
+                                reps: ex.reps
+                            };
+                        })
+                    }
+                }
+            }
+            
+            showSection('custom-routine-creator');
+            const firstDay = Object.keys(selectedDays)[0] || 'Lunes';
+            setActiveDay(firstDay);
+        }
+
+        function deleteRoutine(routineId, routineName) {
+            showModal(`¿Seguro que quieres eliminar el plan "${routineName}"?`, false, [
+                { text: 'Eliminar', class: 'hub-btn', onClick: async () => {
+                    showModal('Eliminando...', true);
+                    await deleteDoc(doc(db, "publicRoutines", routineId));
+                    hideModal();
+                    loadSavedRoutines();
+                }},
+                { text: 'Cancelar', class: 'hub-btn hub-btn-secondary', onClick: hideModal }
+            ]);
+        }
+
+        function shareRoutine(routineId) {
+            const link = `${window.location.href.split('?')[0]}?routineId=${routineId}`;
+            showModal('Comparte este enlace con tu alumno', false, [
+                { text: 'Cerrar', class: 'hub-btn hub-btn-secondary', onClick: hideModal }
+            ]);
+            modalShareContent.innerHTML = `
+                <div class="share-link-container">
+                    <input type="text" class="share-link-input" value="${link}" readonly>
+                    <button class="hub-btn" id="copy-link-btn"><i class="fa-solid fa-copy"></i> Copiar</button>
+                    <a href="https://api.whatsapp.com/send?text=¡Hola!%20Aquí%20tienes%20tu%20plan%20de%20entrenamiento:%20${encodeURIComponent(link)}" target="_blank" class="hub-btn" style="background: #25D366; border-color: #25D366; color: white; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px;">
+                        <i class="fa-brands fa-whatsapp"></i> Enviar
+                    </a>
+                </div>`;
+            
+            document.getElementById('copy-link-btn').addEventListener('click', () => {
+                const input = modalShareContent.querySelector('.share-link-input');
+                input.select();
+                try {
+                    document.execCommand('copy');
+                    showModal('¡Enlace copiado!', false, []);
+                } catch(err) {
+                    showModal('Error al copiar el enlace.', false, [{ text: 'OK', class: 'hub-btn', onClick: hideModal }]);
+                }
+                setTimeout(() => {
+                    if (modalMessage.textContent === '¡Enlace copiado!') {
+                       shareRoutine(routineId);
+                    }
+                }, 1500);
+            });
+        }
+
+        // --- LÓGICA DEL REPRODUCTOR DE RUTINAS (PARA VISTA PÚBLICA) ---
+        function setupWorkoutControls(container) {
+            const startBtn = container.querySelector('#start-routine-btn');
+            const finishBtn = container.querySelector('#finish-routine-btn');
+            
+            startBtn.addEventListener('click', () => {
+                startBtn.style.display = 'none';
+                finishBtn.style.display = 'inline-block';
+                mainTimerSeconds = 0;
+                container.querySelector('#timer').textContent = '00:00:00';
+                clearInterval(mainTimerInterval);
+                mainTimerInterval = setInterval(() => {
+                    mainTimerSeconds++;
+                    container.querySelector('#timer').textContent = new Date(mainTimerSeconds * 1000).toISOString().slice(11, 19);
+                }, 1000);
+            });
+
+            finishBtn.addEventListener('click', () => {
+                clearInterval(mainTimerInterval);
+                const totalTime = new Date(mainTimerSeconds * 1000).toISOString().slice(11, 19);
+                container.querySelector('#final-results').innerHTML = `<p><strong>Tiempo Total:</strong> ${totalTime}</p>`;
+                const workoutView = container.querySelector('#workout-view');
+                const resultsView = container.querySelector('#results-view');
+                if(workoutView) workoutView.classList.remove('active');
+                if(resultsView) resultsView.classList.add('active');
+            });
+        }
+        
+        // --- FUNCIONES DE UTILIDAD (HTML de ejercicio) ---
+        function createExerciseHTML(exercise, sets, reps, isPublicView = false) {
+            const wrapper = document.createElement('div');
+            
+            const vimeoMatch = (exercise.link_video || '').match(/(?:vimeo\.com\/|player\.vimeo\.com\/video\/)(\d+)/);
+            const vimeoId = vimeoMatch ? vimeoMatch[1] : null;
+            const exerciseName = exercise.name || exercise.nombre;
+            const exerciseDetails = exercise.details || exercise.explanation || 'Consulta la técnica correcta en el video para maximizar resultados y evitar lesiones.';
+
+            let setsHTML = '';
+            const numSets = parseInt(sets) || 0;
+            for (let i = 0; i < numSets; i++) {
+                setsHTML += `
+                    <div class="set-item" data-set-index="${i+1}">
+                        <span class="set-number">Set ${i+1}/${numSets}</span>
+                        <div class="set-target">${reps} <span>reps</span></div>
+                        <div class="set-actions"><div class="set-check-icon"><i class="fa-solid fa-check"></i></div></div>
+                    </div>`;
+            }
+
+            wrapper.innerHTML = `
+                <div class="exercise-container" data-exercise-name="${exerciseName}">
+                    <div class="exercise-header"><h3>${exerciseName}</h3></div>
+                    <p class="set-target" style="text-align:center; font-weight: 700;">${sets} series <span>de</span> ${reps} reps</p>
+                    <div class="exercise-gif-placeholder" data-vimeo-id="${vimeoId || ''}">
+                        ${vimeoId ? `<div class="video-overlay"><i class="fa-solid fa-play"></i></div>` : `<div class="video-error-message"><i class="fa-solid fa-triangle-exclamation"></i> Video no disponible.</div>`}
+                    </div>
+                    <button class="technique-toggle-btn">Ver Técnica <i class="fa-solid fa-chevron-down"></i></button>
+                    <div class="exercise-details"><p>${exerciseDetails}</p></div>
+                    <div class="sets-tracker-pro">${setsHTML}</div>
+                </div>`;
+            
+            if (isPublicView) {
+                return wrapper.innerHTML;
+            }
+
+            const exerciseContainer = wrapper.firstElementChild;
+            // For creator view, attach listeners right away
+             exerciseContainer.querySelector('.technique-toggle-btn').onclick = e => {
+                e.currentTarget.classList.toggle('open');
+                e.currentTarget.nextElementSibling.classList.toggle('visible');
+            };
+            exerciseContainer.querySelectorAll('.set-item').forEach(item => {
+                item.onclick = () => item.classList.toggle('completed');
+            });
+             if (vimeoId) {
+                const videoPlaceholder = exerciseContainer.querySelector('.exercise-gif-placeholder');
+                videoPlaceholder.onclick = () => {
+                    videoPlaceholder.innerHTML = `<iframe src="https://player.vimeo.com/video/${vimeoId}?badge=0&autopause=0&player_id=0&app_id=58479&loop=1&autoplay=1&muted=1&controls=1" frameborder="0" allow="autoplay; fullscreen; picture-in-picture"></iframe>`;
+                    videoPlaceholder.onclick = null;
+                };
+            }
+
+            return exerciseContainer;
+        }
+
+        // Inicializar
+        filterExercises();
+    });
+</script>
+
+</body>
+</html>
+

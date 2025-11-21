@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control de Gastos Argentina</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Gastos ARG">
+    <link rel="manifest" id="manifest-link">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .touch-action-manipulation {
+            touch-action: manipulation;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-out {
+            animation: fadeOut 0.5s ease-in-out forwards;
+        }
+        @keyframes fadeOut {
+            from { opacity: 1; transform: translateY(0); }
+            to { opacity: 0; transform: translateY(-10px); }
+        }
+        .checked-item .item-name {
+            text-decoration: line-through;
+            color: #64748b; /* slate-500 */
+        }
+        .backdrop-blur-sm {
+            backdrop-filter: blur(4px);
+        }
+        .shadow-glow-cyan {
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.3), 0 0 5px rgba(6, 182, 212, 0.2);
+        }
+        .shadow-glow-emerald {
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.3), 0 0 5px rgba(16, 185, 129, 0.2);
+        }
+        .shadow-glow-purple {
+            box-shadow: 0 0 20px rgba(168, 85, 247, 0.3), 0 0 8px rgba(168, 85, 247, 0.2);
+        }
+        .product-selector-category details[open] summary {
+            color: #22d3ee; /* cyan-400 */
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-200">
+
+    <div id="app-container" class="max-w-lg mx-auto min-h-screen bg-slate-800/50 flex flex-col">
+        
+        <!-- Header -->
+        <header class="bg-slate-900/80 backdrop-blur-sm text-white p-4 flex justify-between items-center shadow-lg sticky top-0 z-10 border-b border-slate-700">
+            <div class="flex items-center gap-3">
+                <svg width="32" height="20" viewBox="0 0 900 600" xmlns="http://www.w3.org/2000/svg"><rect width="900" height="600" fill="#75AADB"/><rect width="900" height="200" y="200" fill="#fff"/><path d="M450 240a60 60 0 100 120 60 60 0 000-120zm0 10a50 50 0 110 100 50 50 0 010-100z" fill="#F9D616"/><path d="M450 195v45h0v-45zm0 165v45h0v-45zM317.6 220.3l-31.8 31.8 0 0 31.8-31.8zm194.2 159.4l-31.8 31.8 0 0 31.8-31.8zM220.3 317.6l31.8-31.8 0 0-31.8 31.8zm359.4-194.2l31.8-31.8 0 0-31.8 31.8zM195 300h45v0h-45zm510 0h45v0h-45zM220.3 479.7l31.8 31.8 0 0-31.8-31.8zm359.4-194.2l31.8 31.8 0 0-31.8-31.8zM317.6 579.7l-31.8-31.8 0 0 31.8 31.8zm194.2-159.4l-31.8-31.8 0 0 31.8 31.8zM525 195v45h0v-45zm-194.2 22.7l-31.8-31.8 0 0 31.8 31.8zM679.7 479.7l-31.8-31.8 0 0 31.8 31.8zm-359.4-22.4l-31.8-31.8 0 0 31.8 31.8z" fill="#F9D616" stroke-width="10"/></svg>
+                <h1 id="header-title" class="text-xl font-bold">Mis Gastos</h1>
+            </div>
+            <button id="back-to-lists-btn" class="hidden text-2xl"><i class="fas fa-arrow-left"></i></button>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-grow p-4 overflow-y-auto relative">
+            <!-- Vista de Listas -->
+            <div id="lists-view" class="fade-in">
+                <!-- El gasto total se renderizará aquí arriba -->
+                <!-- Aquí se renderizarán las listas -->
+            </div>
+
+            <!-- Vista de Items de una Lista -->
+            <div id="items-view" class="hidden fade-in">
+                <!-- Aquí se renderizarán los items -->
+            </div>
+
+            <!-- NUEVA VISTA: Vista de Reportes -->
+            <div id="reports-view" class="hidden fade-in">
+                <!-- Aquí se renderizará el reporte de gastos -->
+            </div>
+
+            <!-- NUEVA VISTA: Selector de Productos -->
+            <div id="product-selector-view" class="hidden fade-in">
+                <!-- Aquí se renderizará el selector de productos -->
+            </div>
+
+            <!-- Botón flotante para el selector de productos -->
+            <div id="floating-action-button-container" class="fixed bottom-24 right-4 z-20">
+                <!-- El botón se insertará aquí -->
+            </div>
+        </main>
+        
+        <!-- Footer y Acciones -->
+        <footer class="bg-slate-900/80 backdrop-blur-sm border-t border-slate-700 p-4 sticky bottom-0 z-10">
+             <!-- Panel de total de la lista -->
+            <div id="footer-panel" class="flex justify-end items-center mb-4 hidden">
+                <div class="text-right">
+                    <p class="text-sm text-slate-400">Total de la Lista:</p>
+                    <p id="total-cost" class="text-2xl font-bold text-emerald-400">$0.00</p>
+                </div>
+            </div>
+
+            <button id="add-item-btn" class="hidden w-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold py-3 px-4 rounded-lg shadow-lg hover:from-cyan-600 hover:to-blue-700 transition-all duration-300 flex items-center justify-center text-lg touch-action-manipulation">
+                <i class="fas fa-plus mr-2"></i> Agregar Gasto
+            </button>
+        </footer>
+    </div>
+    
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 bg-emerald-500 text-white py-2 px-5 rounded-full shadow-lg text-sm font-semibold hidden z-30">
+        <p id="toast-message"></p>
+    </div>
+
+    <!-- Modals -->
+    <div id="add-item-modal" class="fixed inset-0 bg-black bg-opacity-70 backdrop-blur-sm flex items-center justify-center p-4 hidden z-20">
+        <div class="bg-slate-800 border border-slate-700 rounded-lg shadow-2xl p-6 w-full max-w-sm fade-in">
+            <h2 class="text-xl font-bold mb-4 text-white">Agregar Gasto</h2>
+            <input type="text" id="item-name-input" class="w-full bg-slate-700 text-white border border-slate-600 rounded-lg p-3 text-lg mb-4 placeholder-slate-400 focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 outline-none" placeholder="Ej: Expensas, Carga Nafta...">
+            <div class="flex justify-end space-x-3">
+                <button id="cancel-add-item-btn" class="px-6 py-2 bg-slate-600 text-slate-200 rounded-lg font-semibold hover:bg-slate-500 transition-colors">Cancelar</button>
+                <button id="confirm-add-item-btn" class="px-6 py-2 bg-gradient-to-r from-cyan-500 to-blue-600 text-white rounded-lg font-semibold hover:from-cyan-600 hover:to-blue-700 transition-all">Agregar</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="add-price-modal" class="fixed inset-0 bg-black bg-opacity-70 backdrop-blur-sm flex items-center justify-center p-4 hidden z-20">
+        <div class="bg-slate-800 border border-slate-700 rounded-lg shadow-2xl p-6 w-full max-w-sm fade-in">
+            <h2 class="text-xl font-bold mb-1">Precio de <span id="price-item-name" class="text-cyan-400"></span></h2>
+            <p class="text-sm text-slate-400 mb-4">Ingresá el precio del producto.</p>
+            <div class="relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">$</span>
+                <input type="number" id="item-price-input" class="w-full bg-slate-700 text-white border border-slate-600 rounded-lg p-3 text-lg pl-8 placeholder-slate-400 focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 outline-none" placeholder="1500.50">
+            </div>
+            <div class="flex justify-end space-x-3 mt-4">
+                <button id="cancel-add-price-btn" class="px-6 py-2 bg-slate-600 text-slate-200 rounded-lg font-semibold hover:bg-slate-500 transition-colors">Omitir</button>
+                <button id="confirm-add-price-btn" class="px-6 py-2 bg-emerald-600 text-white rounded-lg font-semibold hover:bg-emerald-500 transition-colors">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="create-list-modal" class="fixed inset-0 bg-black bg-opacity-70 backdrop-blur-sm flex items-center justify-center p-4 hidden z-20">
+        <div class="bg-slate-800 border border-slate-700 rounded-lg shadow-2xl p-6 w-full max-w-sm fade-in">
+            <h2 class="text-xl font-bold mb-4 text-white">Nombrar tu nueva lista</h2>
+            <input type="text" id="new-list-name-input" class="w-full bg-slate-700 text-white border border-slate-600 rounded-lg p-3 text-lg mb-4 placeholder-slate-400 focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 outline-none" placeholder="Ej: Compras del finde...">
+            <div class="flex justify-end space-x-3">
+                <button id="cancel-create-list-btn" class="px-6 py-2 bg-slate-600 text-slate-200 rounded-lg font-semibold hover:bg-slate-500 transition-colors">Cancelar</button>
+                <button id="confirm-create-list-btn" class="px-6 py-2 bg-gradient-to-r from-cyan-500 to-blue-600 text-white rounded-lg font-semibold hover:from-cyan-600 hover:to-blue-700 transition-all">Crear Lista</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="confirm-delete-modal" class="fixed inset-0 bg-black bg-opacity-70 backdrop-blur-sm flex items-center justify-center p-4 hidden z-20">
+        <div class="bg-slate-800 border border-slate-700 rounded-lg shadow-2xl p-6 w-full max-w-sm fade-in">
+            <h2 class="text-xl font-bold mb-2 text-white">¿Eliminar Lista?</h2>
+            <p class="text-slate-400 mb-6">Esta acción no se puede deshacer. Se borrará <strong id="delete-list-name" class="font-bold text-red-400"></strong> y todos sus productos.</p>
+            <div class="flex justify-end space-x-3">
+                <button id="cancel-delete-list-btn" class="px-6 py-2 bg-slate-600 text-slate-200 rounded-lg font-semibold hover:bg-slate-500 transition-colors">Cancelar</button>
+                <button id="confirm-delete-list-btn" class="px-6 py-2 bg-red-600 text-white rounded-lg font-semibold hover:bg-red-500 transition-colors">Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+
+        const productDatabase = {
+            "🥦 Verdulería y Frutas": {
+                "Verduras de Hoja y Ensalada": ["Lechuga", "Acelga", "Espinaca", "Rúcula", "Radicheta", "Repollo", "Kale"],
+                "Hortalizas y Tubérculos": ["Tomate", "Cebolla", "Papa", "Batata", "Zanahoria", "Zapallo", "Zapallito", "Pimiento / Morrón", "Berenjena", "Ajo", "Puerro", "Remolacha", "Apio", "Brócoli", "Coliflor", "Choclo", "Pepino", "Hinojo", "Espárragos"],
+                "Hongos y Champiñones": ["Champiñones", "Gírgolas", "Portobellos", "Hongos de pino (secos)"],
+                "Frutas": ["Manzana", "Banana", "Naranja", "Mandarina", "Limón", "Pomelo", "Pera", "Uvas", "Frutillas", "Durazno", "Pelón", "Ciruela", "Kiwi", "Ananá / Piña", "Melón", "Sandía", "Palta / Aguacate", "Mango", "Arándanos", "Cereza"],
+                "Frutos Secos y Desecados": ["Nueces", "Almendras", "Castañas de cajú", "Maní", "Pistachos", "Pasas de uva", "Dátiles", "Ciruelas disecadas"]
+            },
+            "🥩 Carnicería y Pescadería": {
+                "Carne Vacuna": ["Nalga p/ Milanesa", "Bola de lomo", "Carne picada", "Asado de tira", "Vacío", "Entraña", "Bife de chorizo", "Ojo de bife", "Lomo", "Osobuco", "Roast beef"],
+                "Achuras": ["Chorizo", "Morcilla", "Chinchulín", "Molleja"],
+                "Carne de Cerdo": ["Costillitas / Pechito", "Bondiola", "Carré de cerdo", "Matambre de cerdo"],
+                "Pollo y Aves": ["Pollo entero", "Pechuga de pollo", "Pata y muslo", "Alitas"],
+                "Pescados y Mariscos": ["Filet de merluza", "Salmón rosado", "Atún fresco", "Rabas", "Langostinos", "Camarones"]
+            },
+            "🧀 Lácteos, Fiambres y Refrigerados": {
+                "Leches y Cremas": ["Leche", "Leche descremada", "Leche sin lactosa", "Crema de leche", "Leche de almendras"],
+                "Yogures y Postres": ["Yogur bebible", "Yogur en pote", "Yogur griego", "Flan", "Gelatina"],
+                "Quesos": ["Queso cremoso", "Muzzarella", "Queso Port Salut", "Queso untable", "Queso Pategrás", "Queso Sardo", "Queso Reggianito", "Queso Roquefort / Azul", "Queso rallado"],
+                "Fiambres": ["Jamón cocido", "Jamón crudo", "Paleta", "Salame", "Mortadela", "Panceta ahumada"],
+                "Otros Refrigerados": ["Manteca", "Margarina", "Huevos", "Tapas p/ empanadas", "Tapas p/ tarta", "Pastas frescas", "Levadura fresca"]
+            },
+            "🍞 Panadería y Pastelería": {
+                "Panificados Salados": ["Pan francés / Flauta", "Pan de molde / Lactal", "Figacitas", "Pan para hamburguesas", "Pan rallado", "Bizcochos de grasa", "Grisines"],
+                "Dulces y Facturas": ["Medialunas", "Facturas surtidas", "Sándwiches de miga", "Torta de ricota", "Pastafrola"]
+            },
+            "🥫 Almacén y Comestibles Secos": {
+                "Arroz, Legumbres y Pastas": ["Arroz", "Fideos secos", "Lentejas", "Garbanzos", "Porotos", "Polenta", "Avena"],
+                "Aceites, Vinagres y Aderezos": ["Aceite de girasol", "Aceite de oliva", "Vinagre", "Aceto balsámico", "Mayonesa", "Kétchup", "Mostaza", "Salsa de soja"],
+                "Condimentos, Caldos y Sopas": ["Sal fina", "Sal gruesa", "Pimienta", "Orégano", "Pimentón", "Ají molido", "Laurel", "Caldos en cubo", "Sopas instantáneas"],
+                "Enlatados y Conservas": ["Puré de tomate", "Tomate triturado", "Atún en lata", "Caballa en lata", "Choclo en grano", "Arvejas en lata", "Aceitunas"],
+                "Harinas, Azúcar y Repostería": ["Harina 0000", "Harina leudante", "Azúcar", "Edulcorante", "Polvo para hornear", "Cacao en polvo", "Dulce de leche", "Mermeladas", "Miel"]
+            },
+            "☕ Desayuno, Merienda y Golosinas": {
+                "Infusiones": ["Yerba mate", "Café instantáneo", "Café molido", "Té", "Mate cocido"],
+                "Galletitas y Alfajores": ["Galletitas de agua", "Galletitas dulces", "Galletitas rellenas", "Alfajores"],
+                "Cereales y Barritas": ["Cereales para desayuno", "Granola", "Barritas de cereal"],
+                "Snacks y Golosinas": ["Papas fritas", "Palitos salados", "Maní salado", "Chocolates", "Caramelos"]
+            },
+            "🥤 Bebidas": {
+                "Sin Alcohol": ["Agua mineral sin gas", "Agua con gas", "Agua saborizada", "Gaseosa Cola", "Gaseosa Lima Limón", "Jugo en caja", "Jugo en polvo"],
+                "Con Alcohol": ["Cerveza", "Vino tinto", "Vino blanco", "Fernet", "Aperitivos", "Gin", "Vodka"]
+            },
+            "🧊 Congelados": {
+                "Verduras y Frutas": ["Espinaca congelada", "Brócoli congelado", "Frutos rojos congelados"],
+                "Comidas Preparadas": ["Pizzas congeladas", "Empanadas congeladas", "Hamburguesas", "Milanesas de soja", "Papas fritas congeladas"],
+                "Helados": ["Potes de helado", "Palitos de helado"]
+            },
+            "🧼 Limpieza": {
+                "Ropa": ["Jabón líquido p/ ropa", "Suavizante", "Quitamanchas"],
+                "Cocina": ["Detergente", "Lavandina en gel", "Esponjas", "Virulana"],
+                "Pisos y Muebles": ["Limpiador de pisos", "Lustramuebles", "Limpiavidrios"],
+                "Baño": ["Limpiador de inodoros", "Desinfectante"],
+                "Generales": ["Rollo de cocina", "Servilletas de papel", "Bolsas de residuo"]
+            },
+            "🛀 Perfumería e Higiene Personal": {
+                "Cuidado Bucal": ["Pasta dental", "Cepillo de dientes", "Enjuague bucal"],
+                "Cabello": ["Shampoo", "Acondicionador"],
+                "Cuerpo": ["Jabón de tocador", "Desodorante", "Crema corporal"],
+                "Higiene": ["Papel higiénico", "Pañuelos descartables", "Toallas femeninas", "Algodón", "Curitas"]
+            },
+            "👶 Bebés y Niños": {
+                "Alimentación": ["Fórmula infantil", "Papillas"],
+                "Higiene": ["Pañales", "Toallitas húmedas", "Óleo calcáreo"]
+            },
+            "🐾 Mascotas": {
+                "Alimento": ["Alimento para perro", "Alimento para gato"],
+                "Higiene": ["Piedras sanitarias"]
+            }
+        };
+
+        const STORAGE_KEY = 'gastosAppData';
+
+        const getDefaultState = () => ({
+            activeList: null,
+            selectedProducts: [],
+            lists: [
+                 { 
+                    id: 'alquileres-servicios', 
+                    name: 'Alquiler y Servicios', 
+                    icon: 'fas fa-house-chimney', 
+                    items: [
+                        { id: 11, name: 'Alquiler Octubre', mainCategory: '🏡 Hogar y Servicios', subCategory: 'Alquiler', checked: false, price: 0 },
+                        { id: 12, name: 'Expensas', mainCategory: '🏡 Hogar y Servicios', subCategory: 'Servicios', checked: false, price: 0 },
+                        { id: 13, name: 'Luz (Edenor)', mainCategory: '🏡 Hogar y Servicios', subCategory: 'Servicios', checked: false, price: 0 },
+                        { id: 14, name: 'Gas (Metrogas)', mainCategory: '🏡 Hogar y Servicios', subCategory: 'Servicios', checked: false, price: 0 },
+                        { id: 15, name: 'Agua (AySA)', mainCategory: '🏡 Hogar y Servicios', subCategory: 'Servicios', checked: false, price: 0 }
+                    ],
+                    totalCost: 0,
+                    type: 'generic'
+                },
+                { 
+                    id: 'combustible', 
+                    name: 'Gastos de Combustible', 
+                    icon: 'fas fa-gas-pump', 
+                    items: [
+                        { id: 10, name: 'Carga YPF Infinia', mainCategory: '🚗 Transporte', subCategory: 'Combustible', checked: true, price: 25000 }
+                    ],
+                    totalCost: 25000,
+                    type: 'generic'
+                },
+                { 
+                    id: 'suscripciones', 
+                    name: 'Suscripciones Digitales', 
+                    icon: 'fas fa-film', 
+                    items: [
+                        { id: 16, name: 'Netflix', mainCategory: '🎭 Ocio y Suscripciones', subCategory: 'Suscripciones', checked: false, price: 0 },
+                        { id: 17, name: 'Spotify Familiar', mainCategory: '🎭 Ocio y Suscripciones', subCategory: 'Suscripciones', checked: false, price: 0 }
+                    ],
+                    totalCost: 0,
+                    type: 'generic'
+                },
+                { 
+                    id: 'tarjetas-credito', 
+                    name: 'Tarjetas de Crédito', 
+                    icon: 'fas fa-credit-card', 
+                    items: [
+                        { id: 18, name: 'Pago Visa', mainCategory: '💳 Tarjetas y Finanzas', subCategory: 'Tarjetas', checked: false, price: 0 },
+                        { id: 19, name: 'Pago Mastercard', mainCategory: '💳 Tarjetas y Finanzas', subCategory: 'Tarjetas', checked: false, price: 0 }
+                    ],
+                    totalCost: 0,
+                    type: 'generic'
+                },
+                { 
+                    id: 'ocio', 
+                    name: 'Ocio y Entretenimiento', 
+                    icon: 'fas fa-puzzle-piece', 
+                    items: [],
+                    totalCost: 0,
+                    type: 'generic'
+                }
+            ]
+        });
+
+        let appState = getDefaultState();
+
+        const saveState = () => {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState.lists));
+            } catch (error) {
+                console.error("Error al guardar el estado:", error);
+            }
+        };
+
+        const loadState = () => {
+            try {
+                const savedLists = localStorage.getItem(STORAGE_KEY);
+                if (savedLists) {
+                    appState.lists = JSON.parse(savedLists);
+                } else {
+                    appState.lists = getDefaultState().lists; // Cargar estado por defecto si no hay nada guardado
+                }
+            } catch (error) {
+                console.error("Error al cargar el estado, usando estado por defecto:", error);
+                appState.lists = getDefaultState().lists;
+            }
+        };
+        
+        const getCategoryInfo = (itemName, listName = '') => {
+            const lowerItemName = itemName.toLowerCase();
+            const lowerListName = listName.toLowerCase();
+            
+            const keywords = {
+                '🏡 Hogar y Servicios': { 'Servicios': ['luz', 'gas', 'agua', 'internet', 'expensas'], 'Alquiler': ['alquiler'] },
+                '🚗 Transporte': { 'Combustible': ['nafta', 'gasoil', 'ypf', 'shell', 'axion'] },
+                '🎭 Ocio y Suscripciones': { 'Suscripciones': ['netflix', 'spotify', 'hbo', 'disney', 'flow'], 'Ocio': ['cine', 'salida', 'resto'] },
+                '💳 Tarjetas y Finanzas': { 'Tarjetas': ['visa', 'mastercard', 'amex', 'tarjeta'] }
+            };
+
+            for (const mainCat in keywords) {
+                for (const subCat in keywords[mainCat]) {
+                    if (keywords[mainCat][subCat].some(k => lowerItemName.includes(k) || lowerListName.includes(k))) {
+                        return { mainCategory: mainCat, subCategory: subCat };
+                    }
+                }
+            }
+
+            for (const mainCategory in productDatabase) {
+                for (const subCategory in productDatabase[mainCategory]) {
+                    if (productDatabase[mainCategory][subCategory].map(p => p.toLowerCase()).includes(lowerItemName)) {
+                        return { mainCategory, subCategory };
+                    }
+                }
+            }
+            return { mainCategory: '🛒 Supermercado', subCategory: 'Otros' };
+        };
+        
+        const listsView = document.getElementById('lists-view');
+        const itemsView = document.getElementById('items-view');
+        const headerTitle = document.getElementById('header-title');
+        const backBtn = document.getElementById('back-to-lists-btn');
+        const addItemBtn = document.getElementById('add-item-btn');
+        const footerPanel = document.getElementById('footer-panel');
+        const reportsView = document.getElementById('reports-view');
+        const productSelectorView = document.getElementById('product-selector-view');
+        const floatingActionButtonContainer = document.getElementById('floating-action-button-container');
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toast-message');
+        
+        const addItemModal = document.getElementById('add-item-modal');
+        const cancelAddItemBtn = document.getElementById('cancel-add-item-btn');
+        const confirmAddItemBtn = document.getElementById('confirm-add-item-btn');
+        const itemNameInput = document.getElementById('item-name-input');
+        const addPriceModal = document.getElementById('add-price-modal');
+        const priceItemName = document.getElementById('price-item-name');
+        const itemPriceInput = document.getElementById('item-price-input');
+        const cancelAddPriceBtn = document.getElementById('cancel-add-price-btn');
+        const confirmAddPriceBtn = document.getElementById('confirm-add-price-btn');
+        const totalCostEl = document.getElementById('total-cost');
+        const createListModal = document.getElementById('create-list-modal');
+        const newListNameInput = document.getElementById('new-list-name-input');
+        const cancelCreateListBtn = document.getElementById('cancel-create-list-btn');
+        const confirmCreateListBtn = document.getElementById('confirm-create-list-btn');
+        
+        const confirmDeleteModal = document.getElementById('confirm-delete-modal');
+        const deleteListName = document.getElementById('delete-list-name');
+        const cancelDeleteListBtn = document.getElementById('cancel-delete-list-btn');
+        const confirmDeleteListBtn = document.getElementById('confirm-delete-list-btn');
+        let listToDeleteId = null;
+        let toastTimeout;
+
+        const showToast = (message) => {
+            toastMessage.textContent = message;
+            toast.classList.remove('hidden');
+            toast.classList.remove('fade-out');
+            toast.classList.add('fade-in');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('fade-in');
+                toast.classList.add('fade-out');
+                setTimeout(() => toast.classList.add('hidden'), 500);
+            }, 2000);
+        };
+
+        const renderReports = () => {
+            reportsView.innerHTML = '';
+            const allCheckedItems = appState.lists.flatMap(list => list.items.filter(item => item.checked));
+            if (allCheckedItems.length === 0) {
+                reportsView.innerHTML = `<p class="text-center text-slate-400 mt-8">Aún no hay gastos marcados para generar un reporte.</p>`;
+                return;
+            }
+            const totalSpent = allCheckedItems.reduce((sum, item) => sum + item.price, 0);
+            const groupedByCategory = allCheckedItems.reduce((acc, item) => {
+                acc[item.mainCategory] = (acc[item.mainCategory] || 0) + item.price;
+                return acc;
+            }, {});
+            let chartHTML = '<div class="space-y-3">';
+            Object.entries(groupedByCategory).sort(([,a],[,b]) => b-a).forEach(([category, total]) => {
+                const percentage = totalSpent > 0 ? (total / totalSpent) * 100 : 0;
+                chartHTML += `
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="text-sm font-medium text-slate-300">${category}</span>
+                            <span class="text-sm font-medium text-slate-400">$${total.toLocaleString('es-AR')}</span>
+                        </div>
+                        <div class="w-full bg-slate-700 rounded-full h-2.5">
+                            <div class="bg-gradient-to-r from-cyan-400 to-blue-500 h-2.5 rounded-full" style="width: ${percentage}%"></div>
+                        </div>
+                    </div>
+                `;
+            });
+            chartHTML += '</div>';
+            reportsView.innerHTML = `
+                <h2 class="text-2xl font-bold mb-4 text-white">Resumen de Gastos</h2>
+                <div class="space-y-4 bg-slate-800/60 p-4 rounded-lg border border-slate-700">
+                    ${chartHTML}
+                </div>`;
+        };
+
+        const renderLists = () => {
+            listsView.innerHTML = '';
+            const globalTotal = appState.lists.reduce((total, list) => total + (list.totalCost || 0), 0);
+            
+            const totalCardHTML = `
+                <div class="bg-gradient-to-r from-indigo-500 via-purple-600 to-pink-500 text-white p-4 rounded-lg shadow-lg mb-6 fade-in shadow-glow-purple">
+                    <p class="text-sm opacity-90">Gasto Total del Mes</p>
+                    <p class="text-3xl font-bold tracking-tight">$${globalTotal.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                </div>`;
+            listsView.insertAdjacentHTML('beforeend', totalCardHTML);
+            
+            if (appState.lists.length > 0) {
+                const reportsCardHTML = `
+                    <div id="show-reports-btn" class="bg-slate-800/50 border border-slate-700 p-4 rounded-lg shadow-lg mb-4 flex items-center cursor-pointer hover:bg-slate-700/50 transition-colors touch-action-manipulation">
+                        <div class="bg-gradient-to-br from-emerald-500 to-green-400 text-white rounded-lg w-12 h-12 flex items-center justify-center text-xl mr-4 shadow-glow-emerald">
+                            <i class="fas fa-chart-pie"></i>
+                        </div>
+                        <div class="flex-grow">
+                            <h2 class="font-bold text-lg text-white">Reporte de Gastos</h2>
+                            <p class="text-sm text-slate-400">Analizá a dónde se va tu dinero</p>
+                        </div>
+                        <i class="fas fa-chevron-right text-slate-500"></i>
+                    </div>`;
+                listsView.insertAdjacentHTML('beforeend', reportsCardHTML);
+                document.getElementById('show-reports-btn').addEventListener('click', showReportsView);
+            }
+
+            appState.lists.forEach(list => {
+                const itemsCount = list.items.length;
+                const checkedItems = list.items.filter(item => item.checked).length;
+                const listElement = document.createElement('div');
+                listElement.className = 'bg-slate-800/50 border border-slate-700 p-4 rounded-lg shadow-lg mb-4 flex items-center group touch-action-manipulation';
+                listElement.dataset.listId = list.id;
+                const icon = list.icon || 'fas fa-shopping-cart';
+                listElement.innerHTML = `
+                    <div class="flex-grow flex items-center cursor-pointer list-open-btn">
+                        <div class="bg-gradient-to-br from-cyan-500 to-blue-500 text-white rounded-lg w-12 h-12 flex items-center justify-center text-xl mr-4 shadow-glow-cyan">
+                            <i class="${icon}"></i>
+                        </div>
+                        <div class="flex-grow">
+                            <h2 class="font-bold text-lg text-white">${list.name}</h2>
+                            <p class="text-sm text-slate-400">${checkedItems} de ${itemsCount} items pagados</p>
+                        </div>
+                    </div>
+                    <button class="text-slate-600 hover:text-red-500 transition-colors text-lg opacity-0 group-hover:opacity-100 delete-list-btn" data-list-name="${list.name}"><i class="fas fa-trash-alt"></i></button>`;
+                
+                listsView.appendChild(listElement);
+            });
+            
+            const createListButton = document.createElement('button');
+            createListButton.id = 'create-new-list-btn';
+            createListButton.className = 'w-full bg-gradient-to-r from-emerald-500 to-green-600 text-white font-bold py-3 px-4 rounded-lg shadow-lg hover:from-emerald-600 hover:to-green-700 transition-all duration-300 flex items-center justify-center text-lg touch-action-manipulation mt-6';
+            createListButton.innerHTML = `<i class="fas fa-plus mr-2"></i> Crear Nueva Lista de Supermercado`;
+            createListButton.addEventListener('click', showProductSelectorView);
+            listsView.appendChild(createListButton);
+        };
+        
+        listsView.addEventListener('click', (e) => {
+            const listCard = e.target.closest('[data-list-id]');
+            if (!listCard) return;
+
+            const listId = listCard.dataset.listId;
+            
+            if (e.target.closest('.delete-list-btn')) {
+                e.stopPropagation();
+                listToDeleteId = listId;
+                const listName = appState.lists.find(l => l.id === listId)?.name || '';
+                deleteListName.textContent = listName;
+                toggleModal(confirmDeleteModal, true);
+            } else if (e.target.closest('.list-open-btn')) {
+                e.stopPropagation();
+                showItemsView(listId);
+            }
+        });
+
+        const renderItems = () => {
+            if (!appState.activeList) return;
+            const list = appState.lists.find(l => l.id === appState.activeList);
+            if (!list) return;
+            itemsView.innerHTML = '';
+            const groupedItems = list.items.reduce((acc, item) => {
+                const key = item.subCategory || 'Otros';
+                (acc[key] = acc[key] || []).push(item);
+                return acc;
+            }, {});
+            const categoryOrder = Object.values(productDatabase).flatMap(mainCat => Object.keys(mainCat));
+            categoryOrder.push('Alquiler', 'Servicios', 'Combustible', 'Suscripciones', 'Tarjetas'); 
+            const sortedCategories = Object.keys(groupedItems).sort((a, b) => categoryOrder.indexOf(a) - categoryOrder.indexOf(b));
+            
+            if (list.items.length === 0) {
+                 itemsView.innerHTML = `<p class="text-center text-slate-400 mt-8">Esta lista está vacía. ¡Agregá tu primer gasto!</p>`;
+            } else {
+                sortedCategories.forEach(category => {
+                    const categoryWrapper = document.createElement('div');
+                    categoryWrapper.className = 'mb-6';
+                    categoryWrapper.innerHTML = `<h3 class="text-lg font-semibold text-cyan-400 border-b-2 border-slate-700 pb-2 mb-3">${category}</h3>`;
+                    const itemsList = document.createElement('div');
+                    itemsList.className = 'space-y-2';
+                    groupedItems[category].forEach(item => {
+                        const itemElement = document.createElement('div');
+                        itemElement.className = `flex items-center justify-between p-3 rounded-lg transition-colors touch-action-manipulation ${item.checked ? 'bg-slate-800/50 border border-slate-700' : 'bg-slate-700/50 border border-transparent shadow-md'}`;
+                        itemElement.dataset.itemId = item.id;
+                        itemElement.innerHTML = `
+                            <div class="flex items-center flex-grow cursor-pointer check-btn">
+                                <div class="w-6 h-6 rounded-full border-2 ${item.checked ? 'border-slate-600 bg-slate-600' : 'border-cyan-400'} flex items-center justify-center mr-4 flex-shrink-0">
+                                    ${item.checked ? '<i class="fas fa-check text-slate-400 text-xs"></i>' : ''}
+                                </div>
+                                <div class="flex-grow">
+                                    <p class="font-medium item-name text-slate-200">${item.name}</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center flex-shrink-0">
+                               ${item.price > 0 ? `<p class="font-semibold text-slate-300 mr-4">$${item.price.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>` : `<p class="text-sm text-slate-500 mr-4 cursor-pointer price-btn">Añadir precio</p>`}
+                               <button class="text-slate-500 hover:text-red-500 transition-colors delete-btn"><i class="fas fa-trash-alt"></i></button>
+                            </div>`;
+                        itemsList.appendChild(itemElement);
+                    });
+                    categoryWrapper.appendChild(itemsList);
+                    itemsView.appendChild(categoryWrapper);
+                });
+            }
+            updateTotalCost();
+        };
+
+        const renderProductSelector = () => {
+            productSelectorView.innerHTML = `<h2 class="text-2xl font-bold mb-4 text-white">Seleccioná tus productos</h2>`;
+            for (const mainCategory in productDatabase) {
+                const details = document.createElement('details');
+                details.className = 'bg-slate-800/50 border border-slate-700 rounded-lg mb-2 product-selector-category';
+                const summary = document.createElement('summary');
+                summary.className = 'p-4 font-semibold cursor-pointer text-lg';
+                summary.textContent = mainCategory;
+                details.appendChild(summary);
+                const content = document.createElement('div');
+                content.className = 'p-4 border-t border-slate-700';
+                for (const subCategory in productDatabase[mainCategory]) {
+                    const subHeader = document.createElement('h4');
+                    subHeader.className = 'font-bold text-cyan-400 mb-2 mt-3';
+                    subHeader.textContent = subCategory;
+                    content.appendChild(subHeader);
+                    const grid = document.createElement('div');
+                    grid.className = 'grid grid-cols-2 sm:grid-cols-3 gap-2';
+                    productDatabase[mainCategory][subCategory].forEach(product => {
+                        const label = document.createElement('label');
+                        label.className = 'flex items-center p-2 bg-slate-700/50 rounded-md cursor-pointer hover:bg-slate-600/50 transition-colors';
+                        const checkbox = document.createElement('input');
+                        checkbox.type = 'checkbox';
+                        checkbox.value = product;
+                        checkbox.className = 'form-checkbox h-5 w-5 bg-slate-600 border-slate-500 text-cyan-500 focus:ring-cyan-500 rounded';
+                        checkbox.checked = appState.selectedProducts.includes(product);
+                        checkbox.addEventListener('change', (e) => {
+                            if (e.target.checked) {
+                                appState.selectedProducts.push(product);
+                            } else {
+                                appState.selectedProducts = appState.selectedProducts.filter(p => p !== product);
+                            }
+                            renderFloatingActionButton();
+                        });
+                        label.appendChild(checkbox);
+                        const span = document.createElement('span');
+                        span.className = 'ml-2 text-slate-300';
+                        span.textContent = product;
+                        label.appendChild(span);
+                        grid.appendChild(label);
+                    });
+                    content.appendChild(grid);
+                }
+                details.appendChild(content);
+                productSelectorView.appendChild(details);
+            }
+        };
+
+        const renderFloatingActionButton = () => {
+            floatingActionButtonContainer.innerHTML = '';
+            if (appState.selectedProducts.length > 0) {
+                const button = document.createElement('button');
+                button.id = 'view-list-btn';
+                button.className = 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold py-3 px-5 rounded-full shadow-lg hover:from-cyan-600 hover:to-blue-700 transition-all duration-300 flex items-center justify-center text-lg touch-action-manipulation fade-in';
+                button.innerHTML = `Ver Lista (${appState.selectedProducts.length}) <i class="fas fa-arrow-right ml-2"></i>`;
+                button.addEventListener('click', () => {
+                    toggleModal(createListModal, true);
+                    newListNameInput.value = `Compras del ${new Date().toLocaleDateString('es-AR')}`;
+                });
+                floatingActionButtonContainer.appendChild(button);
+            }
+        };
+        
+        const updateTotalCost = () => {
+            const list = appState.lists.find(l => l.id === appState.activeList);
+            if (!list) return;
+            const total = list.items.reduce((sum, item) => item.checked ? sum + item.price : sum, 0);
+            list.totalCost = total; 
+            totalCostEl.textContent = `$${total.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            saveState();
+        };
+        
+        const showListsView = () => {
+            appState.activeList = null;
+            appState.selectedProducts = [];
+            listsView.classList.remove('hidden');
+            itemsView.classList.add('hidden');
+            reportsView.classList.add('hidden');
+            productSelectorView.classList.add('hidden');
+            headerTitle.textContent = 'Mis Gastos';
+            backBtn.classList.add('hidden');
+            addItemBtn.classList.add('hidden');
+            footerPanel.classList.add('hidden');
+            floatingActionButtonContainer.innerHTML = '';
+            renderLists();
+        };
+
+        const showItemsView = (listId) => {
+            appState.activeList = listId;
+            const list = appState.lists.find(l => l.id === listId);
+            if (!list) return;
+            listsView.classList.add('hidden');
+            itemsView.classList.remove('hidden');
+            reportsView.classList.add('hidden');
+            productSelectorView.classList.add('hidden');
+            headerTitle.textContent = list.name;
+            backBtn.classList.remove('hidden');
+            
+            if (list.type === 'generic') {
+                addItemBtn.classList.remove('hidden');
+            } else {
+                addItemBtn.classList.add('hidden');
+            }
+            
+            footerPanel.classList.remove('hidden');
+            floatingActionButtonContainer.innerHTML = '';
+            renderItems();
+        };
+
+        const showReportsView = () => {
+            appState.activeList = null;
+            listsView.classList.add('hidden');
+            itemsView.classList.add('hidden');
+            reportsView.classList.remove('hidden');
+            productSelectorView.classList.add('hidden');
+            headerTitle.textContent = 'Reporte de Gastos';
+            backBtn.classList.remove('hidden');
+            addItemBtn.classList.add('hidden');
+            footerPanel.classList.add('hidden');
+            floatingActionButtonContainer.innerHTML = '';
+            renderReports();
+        };
+
+        const showProductSelectorView = () => {
+            appState.activeList = null;
+            appState.selectedProducts = [];
+            listsView.classList.add('hidden');
+            itemsView.classList.add('hidden');
+            reportsView.classList.add('hidden');
+            productSelectorView.classList.remove('hidden');
+            headerTitle.textContent = 'Crear Lista';
+            backBtn.classList.remove('hidden');
+            addItemBtn.classList.add('hidden');
+            footerPanel.classList.add('hidden');
+            renderProductSelector();
+            renderFloatingActionButton();
+        };
+        
+        const toggleModal = (modal, show) => {
+            if (show) {
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        };
+        
+        backBtn.addEventListener('click', showListsView);
+        addItemBtn.addEventListener('click', () => toggleModal(addItemModal, true));
+        cancelAddItemBtn.addEventListener('click', () => toggleModal(addItemModal, false));
+        cancelCreateListBtn.addEventListener('click', () => toggleModal(createListModal, false));
+        
+        confirmCreateListBtn.addEventListener('click', () => {
+            const listName = newListNameInput.value.trim() || `Lista sin nombre`;
+            const newList = {
+                id: `list-${Date.now()}`,
+                name: listName,
+                type: 'supermarket',
+                items: appState.selectedProducts.map(productName => {
+                    const { mainCategory, subCategory } = getCategoryInfo(productName, 'supermercado');
+                    return {
+                        id: Date.now() + Math.random(),
+                        name: productName,
+                        mainCategory,
+                        subCategory,
+                        checked: false,
+                        price: 0,
+                    }
+                }),
+                totalCost: 0
+            };
+            appState.lists.push(newList);
+            toggleModal(createListModal, false);
+            showItemsView(newList.id);
+            showToast(`Lista "${listName}" creada.`);
+            saveState();
+        });
+
+        confirmAddItemBtn.addEventListener('click', () => {
+            const itemName = itemNameInput.value.trim();
+            if (itemName && appState.activeList) {
+                const list = appState.lists.find(l => l.id === appState.activeList);
+                const { mainCategory, subCategory } = getCategoryInfo(itemName, list.name);
+                const newItem = {
+                    id: Date.now(),
+                    name: itemName.charAt(0).toUpperCase() + itemName.slice(1),
+                    mainCategory,
+                    subCategory,
+                    checked: false,
+                    price: 0,
+                };
+                list.items.push(newItem);
+                itemNameInput.value = '';
+                toggleModal(addItemModal, false);
+                renderItems();
+                showToast(`"${newItem.name}" agregado.`);
+                saveState();
+            }
+        });
+
+        const handleItemClick = (e, itemElement) => {
+            const itemId = parseFloat(itemElement.dataset.itemId);
+            const list = appState.lists.find(l => l.id === appState.activeList);
+            const itemIndex = list.items.findIndex(i => i.id === itemId);
+            if (itemIndex === -1) return;
+            const item = list.items[itemIndex];
+
+            if (e.target.closest('.delete-btn')) {
+                const deletedItemName = item.name;
+                list.items.splice(itemIndex, 1);
+                renderItems();
+                showToast(`"${deletedItemName}" eliminado.`);
+                saveState();
+                return;
+            }
+
+            if (e.target.closest('.price-btn')) {
+                askForPrice(item);
+                return;
+            }
+
+            if (e.target.closest('.check-btn')) {
+                item.checked = !item.checked;
+                if (item.checked && item.price === 0) {
+                    askForPrice(item);
+                } else {
+                    renderItems();
+                    saveState();
+                }
+            }
+        };
+
+        const askForPrice = (item) => {
+            priceItemName.textContent = item.name;
+            itemPriceInput.value = item.price > 0 ? item.price : '';
+            toggleModal(addPriceModal, true);
+            itemPriceInput.focus();
+            
+            const handlePriceConfirm = () => {
+                const price = parseFloat(itemPriceInput.value);
+                item.price = isNaN(price) || price < 0 ? 0 : price;
+                cleanup();
+            };
+            const handlePriceCancel = () => {
+                cleanup();
+            };
+            const cleanup = () => {
+                toggleModal(addPriceModal, false);
+                renderItems();
+                saveState();
+                confirmAddPriceBtn.removeEventListener('click', handlePriceConfirm);
+                cancelAddPriceBtn.removeEventListener('click', handlePriceCancel);
+            };
+
+            confirmAddPriceBtn.addEventListener('click', handlePriceConfirm, { once: true });
+            cancelAddPriceBtn.addEventListener('click', handlePriceCancel, { once: true });
+        };
+
+        itemsView.addEventListener('click', (e) => {
+            const itemElement = e.target.closest('[data-item-id]');
+            if (itemElement) {
+                handleItemClick(e, itemElement);
+            }
+        });
+        
+        cancelDeleteListBtn.addEventListener('click', () => {
+            toggleModal(confirmDeleteModal, false);
+            listToDeleteId = null;
+        });
+
+        confirmDeleteListBtn.addEventListener('click', () => {
+            if (listToDeleteId) {
+                const listIndex = appState.lists.findIndex(list => list.id === listToDeleteId);
+                const deletedListName = appState.lists[listIndex].name;
+                appState.lists.splice(listIndex, 1);
+                toggleModal(confirmDeleteModal, false);
+                renderLists();
+                showToast(`Lista "${deletedListName}" eliminada.`);
+                saveState();
+                listToDeleteId = null;
+            }
+        });
+
+        // --- PWA LOGIC ---
+        const setupPWA = () => {
+            const createIconDataUri = (size) => {
+                const svgString = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${size}" height="${size}">
+                    <rect width="100" height="100" rx="20" fill="#1e293b"/>
+                    <text x="50%" y="50%" dominant-baseline="central" text-anchor="middle" font-size="60" fill="#75AADB" font-family="sans-serif" font-weight="bold">$</text>
+                    <text x="50%" y="75%" dominant-baseline="central" text-anchor="middle" font-size="20" fill="#fff" font-family="sans-serif">ARG</text>
+                </svg>`;
+                return `data:image/svg+xml;base64,${btoa(svgString)}`;
+            };
+
+            const manifestJson = {
+                "name": "Control de Gastos Argentina",
+                "short_name": "Gastos ARG",
+                "start_url": ".",
+                "display": "standalone",
+                "background_color": "#1e293b",
+                "theme_color": "#0f172a",
+                "description": "Tu asistente para controlar los gastos mensuales en Argentina.",
+                "icons": [
+                    { "src": createIconDataUri(192), "sizes": "192x192", "type": "image/svg+xml" },
+                    { "src": createIconDataUri(512), "sizes": "512x512", "type": "image/svg+xml" }
+                ]
+            };
+            const manifestString = JSON.stringify(manifestJson);
+            const manifestBlob = new Blob([manifestString], {type: 'application/json'});
+            const manifestUrl = URL.createObjectURL(manifestBlob);
+            document.querySelector('#manifest-link').setAttribute('href', manifestUrl);
+
+            const swCode = `
+                const CACHE_NAME = 'gastos-arg-cache-v1';
+                const urlsToCache = [
+                    location.href, // Cache the main HTML file itself
+                    'https://cdn.tailwindcss.com',
+                    'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap',
+                    'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css'
+                ];
+
+                self.addEventListener('install', event => {
+                    self.skipWaiting();
+                    event.waitUntil(
+                        caches.open(CACHE_NAME).then(cache => {
+                            return cache.addAll(urlsToCache);
+                        })
+                    );
+                });
+
+                self.addEventListener('fetch', event => {
+                    event.respondWith(
+                        caches.match(event.request).then(response => {
+                            return response || fetch(event.request);
+                        })
+                    );
+                });
+
+                self.addEventListener('activate', event => {
+                    const cacheWhitelist = [CACHE_NAME];
+                    event.waitUntil(
+                        caches.keys().then(cacheNames => {
+                            return Promise.all(
+                                cacheNames.map(cacheName => {
+                                    if (cacheWhitelist.indexOf(cacheName) === -1) {
+                                        return caches.delete(cacheName);
+                                    }
+                                })
+                            );
+                        })
+                    );
+                });
+            `;
+            
+            if ('serviceWorker' in navigator) {
+                const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                const swUrl = URL.createObjectURL(swBlob);
+                navigator.serviceWorker.register(swUrl)
+                    .then(registration => console.log('ServiceWorker registrado con éxito.'))
+                    .catch(error => console.log('Fallo en el registro del ServiceWorker:', error));
+            }
+        };
+        
+        loadState();
+        showListsView();
+        setupPWA();
+
+    });
+</script>
+
+</body>
+</html>
+
